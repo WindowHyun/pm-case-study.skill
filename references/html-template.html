@@ -2,141 +2,251 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{제목}}</title>
 <!--
-  케이스 스터디 HTML 베이스 템플릿.
+  케이스 스터디 HTML 베이스 템플릿 (화면 + A4 인쇄·PDF 전제).
+  디자인 원칙: 문서처럼 보이게 — 먹색 글자 + 포인트색 1개, 헤어라인 규칙선, 직각에 가까운 모서리.
+    그라데이션·그림자·알약 배지·이모지·색 칠한 카드를 쓰지 않는다(대시보드·AI 생성물 같아 보인다).
   사용법:
-  - {{...}} 자리표시자를 실제 내용으로 바꾼다.
-  - 본문(<main> 안)은 stage-templates.md의 6단계 구조에 맞춰 <section>으로 채운다.
+  - 이중 중괄호 자리표시자를 실제 내용으로 바꾼다 (끝나면 파일에 이중 중괄호가 남지 않았는지 확인).
+  - 본문(<main> 안)은 stage-templates.md의 6단계 구조에 맞춰 <section>으로 채운다. <h3> 제목 글자는 stage-templates.md와 같게 둔다.
   - 이 파일은 자체 완결형(single file). 이미지가 있으면 base64 data URI로 인라인하면 PDF에도 안전하게 포함된다.
+  - 사이드바(.sidebar): 화면에서는 고정 목차 + 스크롤 위치 강조(파일 맨 아래 스크립트가 소제목 목록도 자동 생성),
+    인쇄(PDF)에서는 모든 쪽 왼쪽에 반복되는 챕터 레일이 된다. 각 항목의 한 줄 핵심(.kp)은 그 챕터 본문의 요지를 쓴다 — 본문에 없는 주장을 넣지 않는다.
+    <section>의 id(s0~s6)와 사이드바 링크(#s0~#s6)를 맞춘다.
+  - 컴포넌트: 헤더(.doc-head), 원페이저(.onepager .card = 라벨+문장 행), 섹션 헤더(h2 .no), 페르소나(.persona),
+    비교 매트릭스(table.matrix), 플로우(.flow), KPI 열(.kpi-grid .kpi), 해당 없음 표시(.na), 챕터 핵심 3줄(.tldr), 초안 태그(.tag-a/.tag-n).
+  - 핵심 3줄(.tldr): 각 챕터 h2 바로 아래에 둔다. 그 챕터 본문에 쓴 내용만 요약하고 새 주장을 넣지 않는다. 해당 없음 챕터도 "해당 없음 — 근거"를 한 줄로 쓴다.
+  - 해당 없음 항목은 <p><span class="na">해당 없음</span> 근거 한 문장. 대신 보여줄 것.</p> 형태로 쓴다 (표시 글자가 본문이라 태그를 지워도 남는다).
+  - 인쇄 CSS: 인쇄 시 사이드바는 왼쪽 고정 레일, 본문은 그 옆 칸이 된다. .page padding은 0, @page 여백만 쓴다.
+    <section> 전체에는 break-inside: avoid를 걸지 않는다(큰 공백 방지). 바꿨다면 샘플을 PDF로 만들어 쪽수·공백·레일 겹침을 확인한다.
+    쪽 번호는 @page 여백 박스(Chromium 계열)로 넣는다.
   폰트: Noto Sans KR 웹폰트를 우선 시도하고, 네트워크가 없으면 로컬 CJK 폰트로 폴백한다
   (font-family 스택에 시스템 한글 폰트를 넉넉히 넣어 로컬 폰트 부재/오프라인에서도 최대한 안 깨지게 함).
 -->
 <style>
-  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap');
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap');
 
   :root {
-    --ink: #1f2430;
-    --muted: #5b6472;
-    --line: #e3e7ee;
-    --accent: #2b4c7e;
-    --bg-soft: #f6f8fb;
+    --ink: #121417;
+    --muted: #5a606b;
+    --faint: #8d939d;
+    --line: #d9dce1;
+    --accent: #e5532d;
+    --tint: #f4f2ee;
   }
   * { box-sizing: border-box; }
-  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; scroll-behavior: smooth; }
   body {
     font-family: "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic",
                  "Nanum Gothic", "Noto Sans CJK KR", "WenQuanYi Zen Hei",
                  system-ui, sans-serif;
     color: var(--ink);
     line-height: 1.65;
-    font-size: 15px;
+    font-size: 14px;
     margin: 0;
-    padding: 48px 56px;
+    background: #fff;
+    word-break: keep-all;
+    overflow-wrap: break-word;
   }
 
-  header.doc-head { border-bottom: 3px solid var(--accent); padding-bottom: 18px; margin-bottom: 8px; }
-  header.doc-head h1 { font-size: 28px; font-weight: 700; margin: 0 0 6px; color: var(--ink); }
-  header.doc-head .subtitle { color: var(--muted); font-size: 15px; margin: 0; }
-  header.doc-head .meta { color: var(--muted); font-size: 13px; margin-top: 10px; }
+  /* 레이아웃: 화면 = 왼쪽 사이드바 + 본문 */
+  .layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); max-width: 1140px; margin: 0 auto; }
+  .page { max-width: 800px; margin: 0 auto; padding: 44px 48px 56px; }
+  section, h3 { scroll-margin-top: 20px; }
 
-  section { margin-top: 30px; }
-  h2 {
-    font-size: 20px; font-weight: 700; color: var(--accent);
-    border-left: 5px solid var(--accent); padding-left: 12px; margin: 0 0 14px;
-  }
-  h3 { font-size: 16px; font-weight: 500; margin: 18px 0 6px; color: var(--ink); }
-  p { margin: 6px 0 12px; }
-  ul, ol { margin: 6px 0 14px; padding-left: 22px; }
+  /* 사이드바 */
+  .sidebar { position: sticky; top: 0; align-self: start; height: 100vh; overflow-y: auto; padding: 40px 20px 24px 28px; border-right: 1px solid var(--line); }
+  .sb-title { font-size: 13px; font-weight: 700; line-height: 1.4; }
+  .sb-meta { font-size: 11px; color: var(--muted); margin: 3px 0 22px; }
+  .sb-item { display: block; padding: 7px 0 7px 12px; border-left: 2px solid transparent; color: var(--ink); text-decoration: none; }
+  .sb-item .no { display: inline-block; min-width: 24px; margin-right: 4px; font-size: 11px; font-weight: 700; color: var(--faint); font-variant-numeric: tabular-nums; }
+  .sb-item .t { font-size: 13px; font-weight: 500; }
+  .sb-item .kp { display: block; margin: 1px 0 0 28px; font-size: 11px; line-height: 1.45; color: var(--faint); }
+  .sb-item:hover .t { text-decoration: underline; }
+  .sb-item.active { border-left-color: var(--accent); }
+  .sb-item.active .no { color: var(--accent); }
+  .sb-item.active .t { font-weight: 700; }
+  .sb-sub { display: none; list-style: none; margin: 0 0 8px 40px; padding: 0; }
+  .sb-item.active + .sb-sub { display: block; }
+  .sb-sub a { display: block; padding: 2px 0; font-size: 11.5px; line-height: 1.45; color: var(--muted); text-decoration: none; }
+  .sb-sub a:hover { color: var(--ink); text-decoration: underline; }
+  .sb-sub a.on { color: var(--accent); font-weight: 700; }
+
+  /* 헤더 */
+  header.doc-head { padding: 0 0 20px; border-bottom: 3px solid var(--ink); }
+  .doc-head .eyebrow { font-size: 10.5px; letter-spacing: .22em; font-weight: 700; color: var(--accent); }
+  .doc-head h1 { font-size: 36px; line-height: 1.18; margin: 12px 0 10px; font-weight: 900; letter-spacing: -.025em; }
+  .doc-head .subtitle { font-size: 14.5px; line-height: 1.55; color: var(--muted); margin: 0; max-width: 34em; }
+  .doc-head .meta { display: flex; flex-wrap: wrap; margin-top: 16px; font-size: 11.5px; color: var(--muted); }
+  .doc-head .meta span + span::before { content: "/"; margin: 0 10px; color: var(--line); }
+
+  /* 원페이저: 라벨 + 문장의 행 */
+  section.summary { margin-top: 22px; }
+  section.summary h2 { display: block; border: 0; padding: 0; margin: 0 0 6px; font-size: 11px; font-weight: 700; letter-spacing: .14em; color: var(--muted); }
+  .onepager { border-top: 1px solid var(--ink); }
+  .onepager .card { display: grid; grid-template-columns: 70px 1fr; gap: 14px; padding: 9px 0 10px; border-bottom: 1px solid var(--line); }
+  .onepager .card .k { font-size: 12px; font-weight: 700; color: var(--accent); padding-top: 1px; }
+  .onepager .card p { margin: 0; font-size: 13.5px; }
+
+  /* 섹션 헤더: 규칙선 + 작은 번호 + 제목 */
+  section { margin-top: 32px; }
+  h2 { display: flex; align-items: baseline; gap: 12px; margin: 0 0 12px; padding-top: 10px; border-top: 1px solid var(--ink); font-size: 22px; font-weight: 900; letter-spacing: -.015em; }
+  h2 .no { font-size: 13px; font-weight: 700; letter-spacing: .06em; color: var(--accent); font-variant-numeric: tabular-nums; }
+  h3 { margin: 18px 0 5px; font-size: 14px; font-weight: 700; color: var(--ink); }
+  p { margin: 5px 0 10px; }
+  ul, ol { margin: 4px 0 10px; padding-left: 19px; }
   li { margin: 3px 0; }
+  li::marker { color: var(--faint); }
+  a { color: var(--ink); text-decoration-color: var(--accent); text-underline-offset: 2px; }
+  code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: .88em; background: var(--tint); padding: 1px 5px; border-radius: 2px; white-space: nowrap; }
 
-  table { width: 100%; border-collapse: collapse; margin: 12px 0 18px; font-size: 14px; }
-  th, td { border: 1px solid var(--line); padding: 8px 12px; text-align: left; vertical-align: top; }
-  th { background: var(--bg-soft); font-weight: 700; }
+  /* 챕터 핵심 3줄 — 그 챕터 본문에 쓴 내용만 3줄로 요약한다 (새 주장 금지, 한 줄은 약 40자 안팎) */
+  .tldr { display: grid; grid-template-columns: 44px 1fr; gap: 10px; padding: 8px 0 8px; margin: 0 0 4px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .tldr .lbl { font-size: 10.5px; font-weight: 700; line-height: 1.3; color: var(--accent); padding-top: 3px; }
+  .tldr ol { margin: 0; padding-left: 16px; font-size: 13px; line-height: 1.55; }
+  .tldr li { margin: 1px 0; }
+  .tldr li::marker { color: var(--accent); font-weight: 700; }
 
-  .callout { background: var(--bg-soft); border: 1px solid var(--line); border-radius: 8px; padding: 14px 18px; margin: 14px 0; font-style: italic; color: var(--muted); }
-  section.summary { background: var(--bg-soft); border: 1px solid var(--line); border-radius: 10px; padding: 18px 22px; margin-top: 22px; }
-  section.summary h2 { border: 0; padding: 0; margin-bottom: 10px; }
-  section.summary table { margin: 0; }
-  section.summary th { background: transparent; color: var(--accent); border: 0; border-bottom: 1px solid var(--line); }
-  section.summary td { border: 0; border-bottom: 1px solid var(--line); }
-  .kpi-grid { display: flex; flex-wrap: wrap; gap: 12px; margin: 12px 0; }
-  .kpi { flex: 1 1 140px; background: var(--bg-soft); border: 1px solid var(--line); border-radius: 8px; padding: 14px; }
-  .kpi .num { font-size: 22px; font-weight: 700; color: var(--accent); }
-  .kpi .label { font-size: 13px; color: var(--muted); margin-top: 4px; }
-  figure { margin: 14px 0; }
-  figure img { max-width: 100%; border: 1px solid var(--line); border-radius: 6px; }
-  figcaption { font-size: 13px; color: var(--muted); margin-top: 6px; }
+  /* 표: 규칙선만 */
+  table { width: 100%; border-collapse: collapse; margin: 8px 0 14px; font-size: 12.5px; border-top: 1.5px solid var(--ink); border-bottom: 1px solid var(--ink); }
+  th, td { padding: 6px 12px 6px 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+  th { font-size: 11.5px; font-weight: 700; color: var(--muted); border-bottom: 1px solid var(--ink); }
+  tr:last-child td { border-bottom: 0; }
+  table.matrix th.us { color: var(--accent); }
+  table.matrix td.us, table.matrix th.us { background: #fbf3ef; padding-left: 12px; }
+  table.matrix .win { color: var(--accent); font-weight: 700; }
+  table.matrix .lose { color: var(--faint); }
 
-  /* 페르소나 카드 — 이름·한 줄·pain·인용을 담는다 (추상적 서술 금지) */
-  .persona { display: flex; gap: 16px; background: var(--bg-soft); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; margin: 12px 0; }
-  .persona .avatar { font-size: 34px; line-height: 1; }
-  .persona .body { flex: 1; }
-  .persona .name { font-weight: 700; font-size: 15px; }
-  .persona .name span { color: var(--muted); font-weight: 400; font-size: 13px; }
+  .callout { margin: 10px 0; padding: 4px 0 4px 14px; border-left: 2px solid var(--accent); color: var(--muted); font-style: italic; }
+  figure { margin: 12px 0; }
+  figure img { max-width: 100%; border: 1px solid var(--line); }
+  figcaption { font-size: 12px; color: var(--muted); margin-top: 6px; }
+
+  /* 해당 없음 표시 */
+  .na { display: inline-block; margin-right: 6px; padding: 0 6px; border: 1px solid var(--faint); font-size: 10.5px; font-weight: 700; color: var(--muted); vertical-align: 1px; }
+
+  /* KPI 열 */
+  .kpi-grid { display: grid; grid-template-columns: repeat(3, 1fr); margin: 8px 0 12px; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--line); }
+  .kpi { padding: 8px 14px 9px 0; border-right: 1px solid var(--line); }
+  .kpi + .kpi { padding-left: 14px; }
+  .kpi:last-child { border-right: 0; }
+  .kpi .num { font-size: 13px; font-weight: 700; }
+  .kpi .label { margin-top: 2px; font-size: 12px; color: var(--muted); }
+
+  /* 페르소나 — 이름·한 줄·pain·인용을 담는다 (추상적 서술 금지) */
+  .persona { margin: 8px 0 12px; padding: 12px 16px; border: 1px solid var(--ink); }
+  .persona .name { font-weight: 700; }
+  .persona .name span { color: var(--muted); font-weight: 400; font-size: 12.5px; }
   .persona ul { margin: 6px 0 0; }
-  .persona .quote { font-style: italic; color: var(--accent); margin-top: 8px; }
+  .persona .quote { margin: 8px 0 0; padding-left: 10px; border-left: 2px solid var(--accent); color: var(--muted); font-style: italic; }
 
-  /* 플로우 다이어그램 — User flow를 텍스트 대신 박스+화살표로 */
-  .flow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 12px 0 18px; }
-  .flow .step { background: #fff; border: 1.5px solid var(--accent); color: var(--accent); border-radius: 8px; padding: 8px 12px; font-size: 13px; font-weight: 500; }
-  .flow .arrow { color: var(--muted); font-weight: 700; }
-  .flow .branch { border-style: dashed; color: var(--muted); border-color: var(--line); }
-
-  /* 비교 매트릭스 — 우리 서비스 열 강조 */
-  table.matrix th.us, table.matrix td.us { background: #eef3fb; }
-  table.matrix .win { color: #1a7f4b; font-weight: 700; }
-  table.matrix .lose { color: #b00020; }
+  /* 플로우 — User flow를 텍스트 대신 번호 붙은 단계로 */
+  .flow { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin: 8px 0 12px; counter-reset: s; }
+  .flow .step { counter-increment: s; display: inline-flex; align-items: baseline; gap: 6px; padding: 3px 9px; border: 1px solid var(--ink); font-size: 12px; font-weight: 500; }
+  .flow .step::before { content: counter(s); font-size: 10.5px; font-weight: 700; color: var(--accent); }
+  .flow .arrow { color: var(--faint); }
+  .flow .branch { border-style: dashed; border-color: var(--faint); color: var(--muted); }
 
   /* 초안 검토용 태그 — [가정]은 tag-a(노랑), [추가 입력 필요]는 tag-n(빨강).
      예: <span class="tag tag-a">가정</span>  <span class="tag tag-n">추가 입력 필요</span>
      최종본에서는 태그를 모두 제거한다 (SKILL.md 6단계 "태그 정리"). */
-  .tag { font-size: 12px; font-weight: 700; padding: 1px 6px; border-radius: 4px; }
+  .tag { font-size: 12px; font-weight: 700; padding: 1px 6px; border-radius: 3px; }
   .tag-a { background: #fff3d6; color: #9a6b00; }
   .tag-n { background: #ffe0e0; color: #b00020; }
+  .draft-note { background: #fffbea; border: 1px solid #f1e3a6; padding: 10px 14px; font-size: 13px; color: #6b5b13; margin: 14px 0 0; }
 
-  footer.doc-foot { margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
+  footer.doc-foot { margin-top: 36px; padding-top: 10px; border-top: 1px solid var(--ink); color: var(--muted); font-size: 11.5px; }
 
-  @page { size: A4; margin: 16mm; }
-  section, table, figure, .callout, .persona, .flow { break-inside: avoid; }
+  /* 좁은 화면: 사이드바를 위쪽 목차로 */
+  @media screen and (max-width: 900px) {
+    .layout { display: block; }
+    .sidebar { position: static; height: auto; padding: 24px 18px 8px; border-right: 0; border-bottom: 1px solid var(--line); }
+    .sb-item .kp, .sb-sub { display: none !important; }
+    .page { padding: 24px 18px; }
+    .kpi-grid { grid-template-columns: 1fr; }
+    .kpi, .kpi + .kpi { padding: 8px 0; border-right: 0; border-bottom: 1px solid var(--line); }
+  }
+
+  @page { size: A4; margin: 14mm 14mm 16mm; @bottom-center { content: counter(page) " / " counter(pages); font-size: 9px; color: #8d939d; } }
+  table, figure, .callout, .persona, .flow, .kpi-grid, .tldr, .onepager .card, li { break-inside: avoid; }
+  h2, h3, h3 + p { break-after: avoid; }
+  p, li { orphans: 3; widows: 3; }
+  @media print {
+    html { scroll-behavior: auto; }
+    body { font-size: 12px; }
+    .layout { display: block; max-width: none; }
+    /* 모든 쪽 왼쪽에 반복되는 챕터 레일 */
+    .sidebar { position: fixed; left: 0; top: 0; bottom: 0; width: 34mm; height: auto; overflow: hidden; padding: 0; border: 0; }
+    .sb-title { font-size: 11px; }
+    .sb-meta { font-size: 9px; margin-bottom: 12px; }
+    .sb-item { padding: 5px 0 5px 0; border-left: 0; }
+    .sb-item .no { min-width: 18px; font-size: 9px; margin-right: 2px; color: var(--accent); }
+    .sb-item .t { font-size: 11px; font-weight: 700; }
+    .sb-item .kp { margin-left: 20px; font-size: 8.5px; line-height: 1.4; }
+    .sb-sub { display: none !important; }
+    .content { margin-left: 38mm; padding-left: 4.5mm; border-left: 1px solid var(--ink); }
+    .page { max-width: none; padding: 0; }
+    section { margin-top: 20px; }
+    .doc-head h1 { font-size: 30px; }
+    .tldr ol { font-size: 11.5px; line-height: 1.5; }
+  }
 </style>
 </head>
 <body>
+<div class="layout">
+  <aside class="sidebar" aria-label="챕터 목차">
+    <div class="sb-title">{{프로젝트명}}</div>
+    <div class="sb-meta">{{용도}} · {{프로젝트 상태: 완료/진행 중/구상}}</div>
+    <nav>
+      <a class="sb-item" href="#s0"><span class="no">00</span><span class="t">요약</span><span class="kp">{{문제→해결 한 줄}}</span></a>
+      <a class="sb-item" href="#s1"><span class="no">01</span><span class="t">기획 검증</span><span class="kp">{{이 챕터의 핵심 한 줄}}</span></a>
+      <a class="sb-item" href="#s2"><span class="no">02</span><span class="t">UX 설계</span><span class="kp">{{이 챕터의 핵심 한 줄}}</span></a>
+      <a class="sb-item" href="#s3"><span class="no">03</span><span class="t">QA 검증</span><span class="kp">{{이 챕터의 핵심 한 줄}}</span></a>
+      <a class="sb-item" href="#s4"><span class="no">04</span><span class="t">마케팅 런칭</span><span class="kp">{{이 챕터의 핵심 한 줄}}</span></a>
+      <a class="sb-item" href="#s5"><span class="no">05</span><span class="t">성장 증명</span><span class="kp">{{이 챕터의 핵심 한 줄}}</span></a>
+      <a class="sb-item" href="#s6"><span class="no">06</span><span class="t">데모데이 크리틱</span><span class="kp">{{이 챕터의 핵심 한 줄}}</span></a>
+    </nav>
+  </aside>
+
+  <div class="content">
+  <div class="page">
   <header class="doc-head">
+    <div class="eyebrow">PM CASE STUDY</div>
     <h1>{{프로젝트명}}</h1>
     <p class="subtitle">{{한 줄 소개}}</p>
-    <p class="meta">{{용도}} · {{작성일}} · {{프로젝트 상태: 완료/진행 중/구상}}</p>
+    <div class="meta"><span>{{용도}}</span><span>{{작성일}}</span><span>{{프로젝트 상태: 완료/진행 중/구상}}</span></div>
   </header>
 
   <main>
     <!-- 맨 앞: 원페이저 요약 (리크루터가 첫 30초에 보는 부분) -->
-    <section class="summary">
+    <section class="summary" id="s0">
       <h2>요약 (One-pager)</h2>
-      <table>
-        <tr><th style="width:96px">문제</th><td>{{누구의 어떤 불편}}</td></tr>
-        <tr><th>해결</th><td>{{무엇을 만들었나}}</td></tr>
-        <tr><th>임팩트</th><td>{{핵심 숫자/성과 — 없으면 목표치}}</td></tr>
-        <tr><th>내 역할</th><td>{{PM으로서 직접 내린 판단·한 일}}</td></tr>
-      </table>
+      <div class="onepager">
+        <div class="card c-problem"><div class="k">문제</div><p>{{누구의 어떤 불편}}</p></div>
+        <div class="card c-solution"><div class="k">해결</div><p>{{무엇을 만들었나}}</p></div>
+        <div class="card c-impact"><div class="k">임팩트</div><p>{{핵심 숫자/성과 — 없으면 목표치}}</p></div>
+        <div class="card c-role"><div class="k">내 역할</div><p>{{PM으로서 직접 내린 판단·한 일}}</p></div>
+      </div>
     </section>
 
-    <!-- 아래 6개 section을 stage-templates.md 구조로 채운다. 도달 못 한 단계는 "계획"으로 서술. -->
-    <section>
-      <h2>1. 기획 검증</h2>
+    <!-- 아래 6개 section을 stage-templates.md 구조로 채운다. 도달 못 한 단계는 "계획"으로 서술, 해당 없는 항목은 .na 표시. -->
+    <section id="s1">
+      <h2><span class="no">01</span>기획 검증</h2>
+      <div class="tldr"><div class="lbl">핵심<br>3줄</div><ol><li>{{본문 요지 1}}</li><li>{{본문 요지 2}}</li><li>{{본문 요지 3}}</li></ol></div>
       <h3>문제 정의</h3>
       <p>{{...}}</p>
       <h3>타겟 페르소나</h3>
-      <!-- 추상적 서술 금지: 이름·상황·하루 장면·pain 인용을 담는다 -->
+      <!-- 추상적 서술 금지: 이름·상황·하루 장면·pain 인용을 담는다.
+           리서치 근거가 없으면 제목(h3)에 "가설"이라고 쓰고, 인용문 앞에 "가설 문장(실제 발언 아님):"을 붙이거나 비운다. 이 문구는 태그가 아니라 본문이라 최종본에도 남긴다. -->
       <div class="persona">
-        <div class="avatar">🧑‍💻</div>
-        <div class="body">
-          <div class="name">{{이름}} <span>· {{나이}} · {{직업/상황}}</span></div>
-          <ul>
-            <li>{{하루 일과 속 구체적 장면}}</li>
-            <li>{{핵심 불편(pain) — 왜 지금 방법으론 안 되는지}}</li>
-          </ul>
-          <p class="quote">"{{페르소나가 실제로 할 법한 말 — 인용문}}"</p>
-        </div>
+        <div class="name">{{이름}} <span>· {{나이}} · {{직업/상황}}</span></div>
+        <ul>
+          <li>{{하루 일과 속 구체적 장면}}</li>
+          <li>{{핵심 불편(pain) — 왜 지금 방법으론 안 되는지}}</li>
+        </ul>
+        <p class="quote">"{{리서치에서 나온 실제 말 — 근거 없으면 '가설 문장(실제 발언 아님):' 접두}}"</p>
       </div>
       <h3>경쟁/시장 맥락 &amp; 차별점</h3>
       <!-- 산문 대신 비교 매트릭스로. 우리 열(us)을 강조 -->
@@ -153,16 +263,17 @@
       <p>{{어떤 대안을 검토했고 왜 이 스코프를 택했는지}}</p>
       <h3>KPI 가설 (목표 수치)</h3>
       <div class="kpi-grid">
-        <div class="kpi"><div class="num">{{값}}</div><div class="label">{{지표}}</div></div>
+        <div class="kpi"><div class="num">{{지표}}</div><div class="label">{{정의·목표 수치}}</div></div>
       </div>
       <h3>로드맵</h3>
       <p>{{...}}</p>
     </section>
 
-    <section>
-      <h2>2. UX 설계</h2>
+    <section id="s2">
+      <h2><span class="no">02</span>UX 설계</h2>
+      <div class="tldr"><div class="lbl">핵심<br>3줄</div><ol><li>{{본문 요지 1}}</li><li>{{본문 요지 2}}</li><li>{{본문 요지 3}}</li></ol></div>
       <h3>User Flow</h3>
-      <!-- 텍스트 한 줄 금지: 단계를 박스+화살표 다이어그램으로 -->
+      <!-- 텍스트 한 줄 금지: 단계를 번호 붙은 다이어그램으로 -->
       <div class="flow">
         <span class="step">{{진입}}</span><span class="arrow">→</span>
         <span class="step">{{핵심 액션1}}</span><span class="arrow">→</span>
@@ -172,30 +283,36 @@
       </div>
       <p>{{플로우에서 이탈·과금이 일어나는 지점과 그 이유}}</p>
       <h3>결제/과금 로직</h3><p>{{...}}</p>
-      <h3>AI 호출 시나리오 &amp; 예외 처리</h3><p>{{...}}</p>
+      <h3>예외 처리 (AI 호출이 있으면 호출 시나리오 포함)</h3><p>{{...}}</p>
       <h3>트레킹 설계 (이벤트 정의)</h3><p>{{...}}</p>
       <h3>의사결정: 설계 대안 비교 &amp; 선택 이유</h3><p>{{A안 vs B안 → 최종 선택 근거}}</p>
     </section>
 
-    <section>
-      <h2>3. QA 검증</h2>
+    <section id="s3">
+      <h2><span class="no">03</span>QA 검증</h2>
+      <div class="tldr"><div class="lbl">핵심<br>3줄</div><ol><li>{{본문 요지 1}}</li><li>{{본문 요지 2}}</li><li>{{본문 요지 3}}</li></ol></div>
       <h3>QA 시나리오 &amp; 결과</h3><p>{{...}}</p>
-      <h3>기술 스택 (노코드 툴 / AI API) &amp; 선택 이유</h3><p>{{어떤 조합을 왜 골랐나}}</p>
+      <h3>기술 스택 &amp; 선택 이유</h3><p>{{어떤 조합을 왜 골랐나}}</p>
+      <h3>AI 출력 품질 평가 (제품에 AI 기능이 있을 때)</h3><p>{{평가 방법·기준·실패 사례와 대응. AI 기능이 없으면 이 소제목을 빼거나 "해당 없음 — 근거"}}</p>
+      <h3>개발 협업 방식 (AI 에이전트·팀을 썼을 때: 내가 정한 규칙 vs 맡긴 일)</h3><p>{{...}}</p>
       <h3>상품화 승인 기준 충족 여부</h3><p>{{...}}</p>
     </section>
 
-    <section>
-      <h2>4. 마케팅 런칭</h2>
+    <section id="s4">
+      <h2><span class="no">04</span>마케팅 런칭</h2>
+      <div class="tldr"><div class="lbl">핵심<br>3줄</div><ol><li>{{본문 요지 1}}</li><li>{{본문 요지 2}}</li><li>{{본문 요지 3}}</li></ol></div>
       <h3>PoC 마케팅 플랜</h3><p>{{...}}</p>
       <h3>초기 반응 지표 (노출→방문→전환)</h3><p>{{아는 만큼 숫자로}}</p>
       <h3>유저 반응 (인용구 중심 정성 데이터)</h3>
       <div class="callout">"{{실제 유저 코멘트 인용}}"</div>
     </section>
 
-    <section>
-      <h2>5. 성장 증명</h2>
+    <section id="s5">
+      <h2><span class="no">05</span>성장 증명</h2>
+      <div class="tldr"><div class="lbl">핵심<br>3줄</div><ol><li>{{본문 요지 1}}</li><li>{{본문 요지 2}}</li><li>{{본문 요지 3}}</li></ol></div>
       <h3>퀵윈 개선 내역 (가설 → 실험 → 결과)</h3><p>{{...}}</p>
       <h3>개선 전후 지표 비교 (ROI)</h3>
+      <!-- 전후 비교에는 표본 수·기간을 함께 적고, 사용자 성장 지표와 품질 지표는 표에서 구분한다 -->
       <table>
         <tr><th>지표</th><th>개선 전</th><th>개선 후</th></tr>
         <tr><td>{{지표명}}</td><td>{{값}}</td><td>{{값}}</td></tr>
@@ -204,8 +321,9 @@
       <h3>BM 구체화 (유닛이코노믹스)</h3><p>{{무엇을·누구에게·얼마에 / 1인당 원가 vs 과금}}</p>
     </section>
 
-    <section>
-      <h2>6. 데모데이 크리틱</h2>
+    <section id="s6">
+      <h2><span class="no">06</span>데모데이 크리틱</h2>
+      <div class="tldr"><div class="lbl">핵심<br>3줄</div><ol><li>{{본문 요지 1}}</li><li>{{본문 요지 2}}</li><li>{{본문 요지 3}}</li></ol></div>
       <h3>최종 성과 요약</h3><p>{{...}}</p>
       <h3>론칭 URL</h3><p><a href="{{url}}">{{url}}</a></p>
       <h3>회고 (잘한 점 / 아쉬운 점 / Next Step)</h3><p>{{...}}</p>
@@ -213,5 +331,53 @@
   </main>
 
   <footer class="doc-foot">{{작성자}} · {{연락처/포트폴리오 링크}}</footer>
+  </div>
+  </div>
+</div>
+
+<script>
+/* 화면 전용: 사이드바에 소제목(h3) 목록을 만들고, 스크롤 위치에 맞춰 현재 챕터·소제목을 강조한다. JS가 꺼져 있어도 챕터 링크는 동작한다. */
+(function () {
+  try {
+    var items = [].slice.call(document.querySelectorAll('.sb-item'));
+    var secs = items.map(function (a) { return document.getElementById(a.getAttribute('href').slice(1)); });
+    var subLinks = [];
+    var n = 0;
+    secs.forEach(function (sec, i) {
+      if (!sec) return;
+      var hs = [].slice.call(sec.querySelectorAll('h3'));
+      if (!hs.length) return;
+      var ul = document.createElement('ul');
+      ul.className = 'sb-sub';
+      hs.forEach(function (h) {
+        if (!h.id) h.id = 'h3-' + (++n);
+        var li = document.createElement('li');
+        var a = document.createElement('a');
+        a.href = '#' + h.id;
+        a.textContent = h.textContent.replace(/\s*\(.*$/, '');
+        li.appendChild(a);
+        ul.appendChild(li);
+        subLinks.push({ a: a, h: h });
+      });
+      items[i].parentNode.insertBefore(ul, items[i].nextSibling);
+    });
+    function update() {
+      var y = 90, cur = 0;
+      secs.forEach(function (s, i) { if (s && s.getBoundingClientRect().top <= y) cur = i; });
+      items.forEach(function (a, i) { a.classList.toggle('active', i === cur); });
+      var on = null;
+      subLinks.forEach(function (o) { if (o.h.getBoundingClientRect().top <= y) on = o; });
+      subLinks.forEach(function (o) { o.a.classList.toggle('on', o === on); });
+    }
+    var tick = false;
+    window.addEventListener('scroll', function () {
+      if (tick) return; tick = true;
+      requestAnimationFrame(function () { tick = false; update(); });
+    }, { passive: true });
+    window.addEventListener('resize', update);
+    update();
+  } catch (e) { /* 목차 강조는 부가 기능이다 */ }
+})();
+</script>
 </body>
 </html>

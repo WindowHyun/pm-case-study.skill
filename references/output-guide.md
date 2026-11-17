@@ -13,6 +13,7 @@ SKILL.md 6단계(완성도 체크 & 출력)에서 참고한다. 출력은 기본
 
 - **한글 폰트**: 템플릿은 Noto Sans KR 웹폰트를 우선 쓰고, 오프라인/로컬 폰트 부재 시 시스템 CJK 폰트로 폴백하도록 `font-family` 스택이 짜여 있다. **이 폰트 설정을 지우지 말 것** — 지우면 한글 폰트 없는 환경에서 PDF 글자가 깨진다.
 - **이미지**: 사용자가 스크린샷을 주면 `<figure><img>`로 넣되, PDF에 안전하게 포함되도록 가능하면 base64 data URI로 인라인한다.
+- **인쇄 여백·쪽 나눔**: 인쇄 시에는 `@page` 여백(16mm)만 쓰고 본문 padding은 0이다(화면용 padding이 겹치면 여백이 이중이 된다). `<section>` 전체에는 `break-inside: avoid`를 걸지 않는다 — 큰 섹션이 통째로 다음 쪽으로 밀려 큰 공백이 생긴다. 표·카드·플로우·목록 항목에만 건다. 인쇄 글자 크기는 12px이다(14px에서는 같은 원문이 약 1쪽 더 길어졌다). 사이드바는 화면에서는 스크롤을 따라가는 목차(현재 챕터 강조, 소제목 목록 자동 생성)이고, 인쇄에서는 모든 쪽 왼쪽에 반복되는 챕터 레일이 된다 — 그만큼 본문 폭이 줄어드니 쪽수를 꼭 확인한다. 제목과 바로 뒤 문단은 같은 쪽에 두고, 쪽 번호는 `@page` 여백 박스로 넣는다(Edge에서 확인). 사이드바 각 챕터의 한 줄 핵심(`.kp`)과 챕터별 핵심 3줄 박스(`.tldr`)는 본문 요지만 쓴다(박스는 쪽수를 약 0.5쪽 늘린다). 디자인 요소는 템플릿 주석에 설명돼 있다.
 
 ## 2. PDF 변환
 
@@ -21,12 +22,20 @@ SKILL.md 6단계(완성도 체크 & 출력)에서 참고한다. 출력은 기본
 **자동 변환 명령 형식** (Chrome·Edge 공통):
 
 ```
-"<실행파일>" --headless --disable-gpu --no-pdf-header-footer --virtual-time-budget=10000 --print-to-pdf="출력.pdf" "file:///절대경로/문서.html"
+"<실행파일>" --headless --disable-gpu --no-pdf-header-footer --virtual-time-budget=10000 --user-data-dir="<임시 프로필 폴더>" --print-to-pdf="출력.pdf" "file:///절대경로/문서.html"
 ```
 
 - A4·배경색 포함해 렌더된다.
 - `--virtual-time-budget=10000`은 웹폰트(Noto Sans KR) 로딩을 기다리게 하는 옵션 — 빼면 폴백 폰트로 찍힐 수 있다.
 - **`--no-sandbox`는 붙이지 않는다** — 일반 Windows/macOS 환경에선 불필요하고 보안상 권장되지 않는다.
+- **`--user-data-dir`로 임시 프로필 폴더를 지정한다.** 같은 브라우저가 이미 켜져 있을 때 프로필 지정 없는 헤드리스 호출이 **오류 없이 끝나고 PDF가 안 생기는** 일이 있었다(Windows·Edge에서 확인, macOS는 미확인이지만 같은 이유로 권장). 프로필 폴더는 작업 폴더가 아닌 임시 위치에 둔다.
+- **Windows에서는 PowerShell `Start-Process -Wait`로 실행한다.** Git Bash에서 `msedge.exe`를 직접 부르면 위 증상이 재현된 적이 있다.
+
+  ```powershell
+  $pdfArgs = @("--headless","--disable-gpu","--no-pdf-header-footer","--virtual-time-budget=10000",
+               "--user-data-dir=$env:TEMP\pm-case-pdf-profile","--print-to-pdf=$out","file:///C:/경로/문서.html")
+  Start-Process -FilePath $edge -ArgumentList $pdfArgs -Wait -NoNewWindow
+  ```
 
 **Windows** — 아래에서 존재하는 첫 실행 파일로 자동 변환:
 1. Chrome: `C:\Program Files\Google\Chrome\Application\chrome.exe` (없으면 `C:\Program Files (x86)\Google\Chrome\Application\chrome.exe`)
@@ -37,6 +46,17 @@ SKILL.md 6단계(완성도 체크 & 출력)에서 참고한다. 출력은 기본
 2. Chrome이 없으면 HTML을 Safari로 열어(`open -a Safari 문서.html`) 사용자에게 **`Cmd+P → PDF로 저장`**(또는 파일 → PDF로 내보내기)을 안내한다. Safari는 맥에 항상 있다.
 
 **둘 다 안 되면**: HTML만 전달하고 브라우저에서 `Ctrl/Cmd+P → PDF로 저장`을 안내한다.
+
+### 변환 후 확인 (반드시)
+
+1. **파일이 실제로 생겼는지** 경로와 크기로 확인한다. 오류 메시지가 없어도 파일이 없으면 실패다 → 프로필 지정·PowerShell 방식으로 다시 시도하고, 그래도 안 되면 HTML만 전달한다.
+2. **쪽수를 확인한다.** Edge가 만든 PDF는 `/Count N` 항목 중 **마지막 값이 총 쪽수**다(이번 점검에서 Edge로 확인). Python이 없으면 PDF를 열어 직접 센다.
+
+   ```
+   python -c "import re;print(re.findall(rb'/Count (\d+)',open('문서.pdf','rb').read()))"
+   ```
+3. HTML에 이중 중괄호 자리표시자가 남지 않았는지 확인한다(`grep -c '{{' 문서.html`이 0이어야 한다).
+4. 쪽수가 목표(기본 A4 3~5장)를 넘으면 `quality-principles.md`의 "분량 기준"으로 줄여 다시 만든다. 쪽 사이에 큰 공백이 보이면 템플릿의 `break-inside`·여백 설정을 의심한다.
 
 ## 3. 전달
 
