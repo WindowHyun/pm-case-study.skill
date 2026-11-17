@@ -1,0 +1,453 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ISTQB·CSTS CBT 문제풀이 앱 — 케이스 스터디</title>
+<!--
+  케이스 스터디 HTML 베이스 템플릿 (화면 + A4 인쇄·PDF 전제).
+  디자인 원칙: 문서처럼 보이게 — 먹색 글자 + 포인트색 1개, 헤어라인 규칙선, 직각에 가까운 모서리.
+    그라데이션·그림자·알약 배지·이모지·색 칠한 카드를 쓰지 않는다(대시보드·AI 생성물 같아 보인다).
+  사용법:
+  - 이중 중괄호 자리표시자를 실제 내용으로 바꾼다 (끝나면 파일에 이중 중괄호가 남지 않았는지 확인).
+  - 본문(<main> 안)은 stage-templates.md의 6단계 구조에 맞춰 <section>으로 채운다. <h3> 제목 글자는 stage-templates.md와 같게 둔다.
+  - 이 파일은 자체 완결형(single file). 이미지가 있으면 base64 data URI로 인라인하면 PDF에도 안전하게 포함된다.
+  - 사이드바(.sidebar): 화면에서는 고정 목차 + 스크롤 위치 강조(파일 맨 아래 스크립트가 소제목 목록도 자동 생성),
+    인쇄(PDF)에서는 모든 쪽 왼쪽에 반복되는 챕터 레일이 된다. 각 항목의 한 줄 핵심(.kp)은 그 챕터 본문의 요지를 쓴다 — 본문에 없는 주장을 넣지 않는다.
+    <section>의 id(s0~s6)와 사이드바 링크(#s0~#s6)를 맞춘다.
+  - 컴포넌트: 헤더(.doc-head), 원페이저(.onepager .card = 라벨+문장 행), 섹션 헤더(h2 .no), 페르소나(.persona),
+    비교 매트릭스(table.matrix), 플로우(.flow), KPI 열(.kpi-grid .kpi), 해당 없음 표시(.na), 챕터 핵심 3줄(.tldr), 초안 태그(.tag-a/.tag-n).
+  - 핵심 3줄(.tldr): 각 챕터 h2 바로 아래에 둔다. 그 챕터 본문에 쓴 내용만 요약하고 새 주장을 넣지 않는다. 해당 없음 챕터도 "해당 없음 — 근거"를 한 줄로 쓴다.
+  - 해당 없음 항목은 <p><span class="na">해당 없음</span> 근거 한 문장. 대신 보여줄 것.</p> 형태로 쓴다 (표시 글자가 본문이라 태그를 지워도 남는다).
+  - 인쇄 CSS: 인쇄 시 사이드바는 왼쪽 고정 레일, 본문은 그 옆 칸이 된다. .page padding은 0, @page 여백만 쓴다.
+    <section> 전체에는 break-inside: avoid를 걸지 않는다(큰 공백 방지). 바꿨다면 샘플을 PDF로 만들어 쪽수·공백·레일 겹침을 확인한다.
+    쪽 번호는 @page 여백 박스(Chromium 계열)로 넣는다.
+  폰트: Noto Sans KR 웹폰트를 우선 시도하고, 네트워크가 없으면 로컬 CJK 폰트로 폴백한다
+  (font-family 스택에 시스템 한글 폰트를 넉넉히 넣어 로컬 폰트 부재/오프라인에서도 최대한 안 깨지게 함).
+-->
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap');
+
+  :root {
+    --ink: #121417;
+    --muted: #5a606b;
+    --faint: #8d939d;
+    --line: #d9dce1;
+    --accent: #e5532d;
+    --tint: #f4f2ee;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; scroll-behavior: smooth; }
+  body {
+    font-family: "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic",
+                 "Nanum Gothic", "Noto Sans CJK KR", "WenQuanYi Zen Hei",
+                 system-ui, sans-serif;
+    color: var(--ink);
+    line-height: 1.65;
+    font-size: 14px;
+    margin: 0;
+    background: #fff;
+    word-break: keep-all;
+    overflow-wrap: break-word;
+  }
+
+  /* 레이아웃: 화면 = 왼쪽 사이드바 + 본문 */
+  .layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); max-width: 1140px; margin: 0 auto; }
+  .page { max-width: 800px; margin: 0 auto; padding: 44px 48px 56px; }
+  section, h3 { scroll-margin-top: 20px; }
+
+  /* 사이드바 */
+  .sidebar { position: sticky; top: 0; align-self: start; height: 100vh; overflow-y: auto; padding: 40px 20px 24px 28px; border-right: 1px solid var(--line); }
+  .sb-title { font-size: 13px; font-weight: 700; line-height: 1.4; }
+  .sb-meta { font-size: 11px; color: var(--muted); margin: 3px 0 22px; }
+  .sb-item { display: block; padding: 7px 0 7px 12px; border-left: 2px solid transparent; color: var(--ink); text-decoration: none; }
+  .sb-item .no { display: inline-block; min-width: 24px; margin-right: 4px; font-size: 11px; font-weight: 700; color: var(--faint); font-variant-numeric: tabular-nums; }
+  .sb-item .t { font-size: 13px; font-weight: 500; }
+  .sb-item .kp { display: block; margin: 1px 0 0 28px; font-size: 11px; line-height: 1.45; color: var(--faint); }
+  .sb-item:hover .t { text-decoration: underline; }
+  .sb-item.active { border-left-color: var(--accent); }
+  .sb-item.active .no { color: var(--accent); }
+  .sb-item.active .t { font-weight: 700; }
+  .sb-sub { display: none; list-style: none; margin: 0 0 8px 40px; padding: 0; }
+  .sb-item.active + .sb-sub { display: block; }
+  .sb-sub a { display: block; padding: 2px 0; font-size: 11.5px; line-height: 1.45; color: var(--muted); text-decoration: none; }
+  .sb-sub a:hover { color: var(--ink); text-decoration: underline; }
+  .sb-sub a.on { color: var(--accent); font-weight: 700; }
+
+  /* 헤더 */
+  header.doc-head { padding: 0 0 20px; border-bottom: 3px solid var(--ink); }
+  .doc-head .eyebrow { font-size: 10.5px; letter-spacing: .22em; font-weight: 700; color: var(--accent); }
+  .doc-head h1 { font-size: 36px; line-height: 1.18; margin: 12px 0 10px; font-weight: 900; letter-spacing: -.025em; }
+  .doc-head .subtitle { font-size: 14.5px; line-height: 1.55; color: var(--muted); margin: 0; max-width: 34em; }
+  .doc-head .meta { display: flex; flex-wrap: wrap; margin-top: 16px; font-size: 11.5px; color: var(--muted); }
+  .doc-head .meta span + span::before { content: "/"; margin: 0 10px; color: var(--line); }
+
+  /* 원페이저: 라벨 + 문장의 행 */
+  section.summary { margin-top: 22px; }
+  section.summary h2 { display: block; border: 0; padding: 0; margin: 0 0 6px; font-size: 11px; font-weight: 700; letter-spacing: .14em; color: var(--muted); }
+  .onepager { border-top: 1px solid var(--ink); }
+  .onepager .card { display: grid; grid-template-columns: 70px 1fr; gap: 14px; padding: 9px 0 10px; border-bottom: 1px solid var(--line); }
+  .onepager .card .k { font-size: 12px; font-weight: 700; color: var(--accent); padding-top: 1px; }
+  .onepager .card p { margin: 0; font-size: 13.5px; }
+
+  /* 섹션 헤더: 규칙선 + 작은 번호 + 제목 */
+  section { margin-top: 32px; }
+  h2 { display: flex; align-items: baseline; gap: 12px; margin: 0 0 12px; padding-top: 10px; border-top: 1px solid var(--ink); font-size: 22px; font-weight: 900; letter-spacing: -.015em; }
+  h2 .no { font-size: 13px; font-weight: 700; letter-spacing: .06em; color: var(--accent); font-variant-numeric: tabular-nums; }
+  h3 { margin: 18px 0 5px; font-size: 14px; font-weight: 700; color: var(--ink); }
+  p { margin: 5px 0 10px; }
+  ul, ol { margin: 4px 0 10px; padding-left: 19px; }
+  li { margin: 3px 0; }
+  li::marker { color: var(--faint); }
+  a { color: var(--ink); text-decoration-color: var(--accent); text-underline-offset: 2px; }
+  code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: .88em; background: var(--tint); padding: 1px 5px; border-radius: 2px; white-space: nowrap; }
+
+  /* 챕터 핵심 3줄 — 그 챕터 본문에 쓴 내용만 3줄로 요약한다 (새 주장 금지, 한 줄은 약 40자 안팎) */
+  .tldr { display: grid; grid-template-columns: 44px 1fr; gap: 10px; padding: 8px 0 8px; margin: 0 0 4px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .tldr .lbl { font-size: 10.5px; font-weight: 700; line-height: 1.3; color: var(--accent); padding-top: 3px; }
+  .tldr ol { margin: 0; padding-left: 16px; font-size: 13px; line-height: 1.55; }
+  .tldr li { margin: 1px 0; }
+  .tldr li::marker { color: var(--accent); font-weight: 700; }
+
+  /* 표: 규칙선만 */
+  table { width: 100%; border-collapse: collapse; margin: 8px 0 14px; font-size: 12.5px; border-top: 1.5px solid var(--ink); border-bottom: 1px solid var(--ink); }
+  th, td { padding: 6px 12px 6px 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+  th { font-size: 11.5px; font-weight: 700; color: var(--muted); border-bottom: 1px solid var(--ink); }
+  tr:last-child td { border-bottom: 0; }
+  table.matrix th.us { color: var(--accent); }
+  table.matrix td.us, table.matrix th.us { background: #fbf3ef; padding-left: 12px; }
+  table.matrix .win { color: var(--accent); font-weight: 700; }
+  table.matrix .lose { color: var(--faint); }
+
+  .callout { margin: 10px 0; padding: 4px 0 4px 14px; border-left: 2px solid var(--accent); color: var(--muted); font-style: italic; }
+  figure { margin: 12px 0; }
+  figure img { max-width: 100%; border: 1px solid var(--line); }
+  figcaption { font-size: 12px; color: var(--muted); margin-top: 6px; }
+
+  /* 해당 없음 표시 */
+  .na { display: inline-block; margin-right: 6px; padding: 0 6px; border: 1px solid var(--faint); font-size: 10.5px; font-weight: 700; color: var(--muted); vertical-align: 1px; }
+
+  /* KPI 열 */
+  .kpi-grid { display: grid; grid-template-columns: repeat(3, 1fr); margin: 8px 0 12px; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--line); }
+  .kpi { padding: 8px 14px 9px 0; border-right: 1px solid var(--line); }
+  .kpi + .kpi { padding-left: 14px; }
+  .kpi:last-child { border-right: 0; }
+  .kpi .num { font-size: 13px; font-weight: 700; }
+  .kpi .label { margin-top: 2px; font-size: 12px; color: var(--muted); }
+
+  /* 페르소나 — 이름·한 줄·pain·인용을 담는다 (추상적 서술 금지) */
+  .persona { margin: 8px 0 12px; padding: 12px 16px; border: 1px solid var(--ink); }
+  .persona .name { font-weight: 700; }
+  .persona .name span { color: var(--muted); font-weight: 400; font-size: 12.5px; }
+  .persona ul { margin: 6px 0 0; }
+  .persona .quote { margin: 8px 0 0; padding-left: 10px; border-left: 2px solid var(--accent); color: var(--muted); font-style: italic; }
+
+  /* 플로우 — User flow를 텍스트 대신 번호 붙은 단계로 */
+  .flow { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin: 8px 0 12px; counter-reset: s; }
+  .flow .step { counter-increment: s; display: inline-flex; align-items: baseline; gap: 6px; padding: 3px 9px; border: 1px solid var(--ink); font-size: 12px; font-weight: 500; }
+  .flow .step::before { content: counter(s); font-size: 10.5px; font-weight: 700; color: var(--accent); }
+  .flow .arrow { color: var(--faint); }
+  .flow .branch { border-style: dashed; border-color: var(--faint); color: var(--muted); }
+
+  /* 초안 검토용 태그 — [가정]은 tag-a(노랑), [추가 입력 필요]는 tag-n(빨강).
+     예: <span class="tag tag-a">가정</span>  <span class="tag tag-n">추가 입력 필요</span>
+     최종본에서는 태그를 모두 제거한다 (SKILL.md 6단계 "태그 정리"). */
+  .tag { font-size: 12px; font-weight: 700; padding: 1px 6px; border-radius: 3px; }
+  .tag-a { background: #fff3d6; color: #9a6b00; }
+  .tag-n { background: #ffe0e0; color: #b00020; }
+  .draft-note { background: #fffbea; border: 1px solid #f1e3a6; padding: 10px 14px; font-size: 13px; color: #6b5b13; margin: 14px 0 0; }
+
+  footer.doc-foot { margin-top: 36px; padding-top: 10px; border-top: 1px solid var(--ink); color: var(--muted); font-size: 11.5px; }
+
+  /* 좁은 화면: 사이드바를 위쪽 목차로 */
+  @media screen and (max-width: 900px) {
+    .layout { display: block; }
+    .sidebar { position: static; height: auto; padding: 24px 18px 8px; border-right: 0; border-bottom: 1px solid var(--line); }
+    .sb-item .kp, .sb-sub { display: none !important; }
+    .page { padding: 24px 18px; }
+    .kpi-grid { grid-template-columns: 1fr; }
+    .kpi, .kpi + .kpi { padding: 8px 0; border-right: 0; border-bottom: 1px solid var(--line); }
+  }
+
+  @page { size: A4; margin: 14mm 14mm 16mm; @bottom-center { content: counter(page) " / " counter(pages); font-size: 9px; color: #8d939d; } }
+  table, figure, .callout, .persona, .flow, .kpi-grid, .tldr, .onepager .card, li { break-inside: avoid; }
+  h2, h3, h3 + p { break-after: avoid; }
+  p, li { orphans: 3; widows: 3; }
+  @media print {
+    html { scroll-behavior: auto; }
+    body { font-size: 12px; }
+    .layout { display: block; max-width: none; }
+    /* 모든 쪽 왼쪽에 반복되는 챕터 레일 */
+    .sidebar { position: fixed; left: 0; top: 0; bottom: 0; width: 34mm; height: auto; overflow: hidden; padding: 0; border: 0; }
+    .sb-title { font-size: 11px; }
+    .sb-meta { font-size: 9px; margin-bottom: 12px; }
+    .sb-item { padding: 5px 0 5px 0; border-left: 0; }
+    .sb-item .no { min-width: 18px; font-size: 9px; margin-right: 2px; color: var(--accent); }
+    .sb-item .t { font-size: 11px; font-weight: 700; }
+    .sb-item .kp { margin-left: 20px; font-size: 8.5px; line-height: 1.4; }
+    .sb-sub { display: none !important; }
+    .content { margin-left: 38mm; padding-left: 4.5mm; border-left: 1px solid var(--ink); }
+    .page { max-width: none; padding: 0; }
+    section { margin-top: 20px; }
+    .doc-head h1 { font-size: 30px; }
+    .tldr ol { font-size: 11.5px; line-height: 1.5; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar" aria-label="챕터 목차">
+    <div class="sb-title">ISTQB·CSTS CBT 문제풀이 앱</div>
+    <div class="sb-meta">포트폴리오(PM) · 진행 중</div>
+    <nav>
+      <a class="sb-item" href="#s0"><span class="no">00</span><span class="t">요약</span><span class="kp">공식 PDF를 CBT로 — 풀고 → 분석 → 보완 → 재측정</span></a>
+      <a class="sb-item" href="#s1"><span class="no">01</span><span class="t">기획 검증</span><span class="kp">PDF→CBT·학습 루프·데이터 신뢰, 스코프 결정 3건</span></a>
+      <a class="sb-item" href="#s2"><span class="no">02</span><span class="t">UX 설계</span><span class="kp">시험 중 잠금·가드, GA4 최소 통계</span></a>
+      <a class="sb-item" href="#s3"><span class="no">03</span><span class="t">QA 검증</span><span class="kp">원본 PDF 대조 게이트, AI 에이전트 운영 규칙</span></a>
+      <a class="sb-item" href="#s4"><span class="no">04</span><span class="t">마케팅 런칭</span><span class="kp">해당 없음 — 저작권으로 비공개 배포</span></a>
+      <a class="sb-item" href="#s5"><span class="no">05</span><span class="t">성장 증명</span><span class="kp">품질 지표 중심 개선 루프, 수익화 없음</span></a>
+      <a class="sb-item" href="#s6"><span class="no">06</span><span class="t">데모데이 크리틱</span><span class="kp">사용자 성과는 아직, Next Step 정리</span></a>
+    </nav>
+  </aside>
+
+  <div class="content">
+  <div class="page">
+  <header class="doc-head">
+    <div class="eyebrow">PM CASE STUDY</div>
+    <h1>ISTQB·CSTS CBT 문제풀이 앱</h1>
+    <p class="subtitle">기출을 "푸는 앱"에서 "응시 → 분석 → 보완 → 재측정" 학습 사이클로. AI 에이전트와 품질 게이트로 신뢰를 만든 1인 프로젝트</p>
+    <div class="meta"><span>포트폴리오(PM)</span><span>2026-11-17</span><span>진행 중</span></div>
+  </header>
+
+  <main>
+    <section class="summary" id="s0">
+      <h2>요약 (One-pager)</h2>
+      <div class="onepager">
+        <div class="card c-problem"><div class="k">문제</div><p>공식 사이트의 기출·샘플문제는 PDF라 CBT 방식으로 풀 수 없고, 풀어도 "어느 챕터가 약한지 → 보완 → 나아졌는지"를 잇는 도구가 없다고 봤다. 시험 앱은 데이터가 틀리면 틀린 내용을 외우게 되므로 정합성이 곧 신뢰다.</p></div>
+        <div class="card c-solution"><div class="k">해결</div><p>ISTQB FL v4.0·CSTS 기출 12세트·626문항을 오프라인으로 푸는 CBT. 4개 모드와 챕터 약점 분석·미니 시험으로 학습 루프를 닫고, 원본 PDF 대조 게이트로 데이터를 지킨다.</p></div>
+        <div class="card c-impact"><div class="k">임팩트</div><p>626문항 정답을 원본 PDF와 자동 대조하는 게이트를 CI에 두었다(최신 main CI 성공, 2026-10-30). 사용자 지표(방문·재사용 등)는 아직 정리하지 못했다.</p></div>
+        <div class="card c-role"><div class="k">내 역할</div><p>제품 방향을 직접 잡았다(무엇을 만들고 무엇을 뺄지, 품질 기준). 코드는 AI 에이전트가 작성했고, AI 에이전트가 따르는 운영 규칙과 역할별 리뷰를 두고 협업했다.</p></div>
+      </div>
+    </section>
+
+    <section id="s1">
+      <h2><span class="no">01</span>기획 검증</h2>
+      <div class="tldr"><div class="lbl">핵심<br>3줄</div><ol><li>처음 목표는 공식 PDF 대신 사이트에서 CBT 방식으로 푸는 것이었다.</li><li>풀고 채점하는 데서 끝나던 앱을 응시 → 분석 → 보완 → 재측정 사이클로 넓혔다.</li><li>스코프 결정 3건(랜덤 탭 제거, 서답형 번복, 중복 기준 측정)에 근거를 남겼다.</li></ol></div>
+      <h3>문제 정의</h3>
+      <ul>
+        <li><b>CBT로 풀 수 없다</b>: 공식 사이트가 주는 기출·샘플문제는 PDF라서, 사이트에서 CBT 방식으로 푸는 것이 처음 목표였다.</li>
+        <li><b>학습 루프 단절</b>: 초기 버전은 풀고 채점하는 데서 끝났다. 설계 리뷰에서 "약점 연습을 해도 통계가 갱신되지 않아 재측정 수단이 없다"가 문제로 잡혔다.</li>
+        <li><b>데이터 신뢰</b>: PDF 추출 과정에서 문장 끊김·표 손실·그림 누락이 생긴다. 배포 전 6축 검수에서 풀이 불가 2건·그림 누락 2건·표 손실 5건·밑줄 강조 누락 144곳을 찾았다.</li>
+        <li>문제 확인 방법은 아직 정리하지 않았다. 별도 인터뷰·설문 기록은 없다.</li>
+      </ul>
+
+      <h3>타겟 페르소나 (가설 페르소나 — 리서치 전에 세운 가정)</h3>
+      <div class="persona">
+        <div class="name">가칭 서연 <span>· 27세 · QA 직무 전환을 준비하며 ISTQB FL과 CSTS를 병행하는 취준생</span></div>
+          <ul>
+            <li>퇴근길에 10~15분씩 풀고, 시험 직전 주말에는 세트 전체를 시간을 재고 푼다.</li>
+            <li>pain: 틀린 문제는 쌓이는데 "어느 챕터가 약한지, 보완한 뒤 나아졌는지"를 알 수 없다.</li>
+          </ul>
+          <p class="quote">가설 문장(실제 발언 아님): "다 풀었는데, 내가 뭐가 약한지 모르겠어요."</p>
+      </div>
+
+      <h3>경쟁/시장 맥락 &amp; 차별점</h3>
+      <p>실제로 쓰던 대안(공식 사이트의 PDF)과의 비교다. 다른 경쟁 서비스와의 비교, 시장 규모는 이 문서에서 다루지 않는다.</p>
+      <table class="matrix">
+        <tr><th>비교 기준</th><th>공식 사이트 PDF</th><th class="us">이 앱</th></tr>
+        <tr><td>CBT 방식으로 풀기</td><td class="lose">불가(PDF)</td><td class="us win">사이트에서 CBT 방식</td></tr>
+        <tr><td>챕터별 약점 분석·재측정</td><td class="lose">없음</td><td class="us win">챕터 태깅 + 미니 시험</td></tr>
+        <tr><td>데이터 신뢰</td><td>원본</td><td class="us win">원본 PDF 대조 게이트</td></tr>
+      </table>
+      <p><b>포지셔닝:</b> PDF를 CBT 방식으로 풀게 하고 "푼 뒤 무엇을 보완할지"까지 한 곳에서 이어 가되, 문제 데이터를 믿을 수 있는 앱.</p>
+
+      <h3>핵심 기능 (PRD 요약)</h3>
+      <ul>
+        <li>연습·시험·퀵·오답 4개 모드. 시험은 시작 게이트와 응시 중 잠금, 채점 후 합/불 판정.</li>
+        <li>챕터 약점 분석(626문항 챕터 태깅) → 챕터 미니 시험(최대 10문항)으로 재측정, 직전 회차 대비 ▲▼%p.</li>
+      </ul>
+
+      <h3>의사결정: 무엇을 넣고 뺐나 (스코프 결정 근거)</h3>
+      <ul>
+        <li><b>랜덤 탭 제거</b>: 세트 안 무작위와 전 세트 무작위(퀵)의 차이를 설명할 수 없어 퀵에 흡수했다. 퀵은 회차 기록을 남기지 않아 실전 통계를 흐리지 않는다.</li>
+        <li><b>서답형 번복</b>: 처음엔 퀵에서 제외했다가 포함으로 바꿨다. 제외하면 CSTS 학습 범위 일부가 영영 안 나오기 때문이다. 대신 어디서 끊어도 서답형이 30%를 넘지 않게 상한을 뒀다.</li>
+        <li><b>중복 판별 기준을 측정으로 선택</b>: 재수록 문항을 제목만으로 묶으면 49그룹(과병합), 제목+보기 전문은 42그룹(과분할), 제목+정답+보기 수는 45그룹 → 정답 본문 비교를 더해 현행 46그룹·96문항.</li>
+      </ul>
+
+      <h3>KPI 가설 (목표 수치)</h3>
+      <p>이미 심어 둔 GA4 이벤트로 잴 수 있는 후보 지표이고, 목표 수치는 아직 정하지 않았다.</p>
+      <div class="kpi-grid">
+        <div class="kpi"><div class="num">학습 루프 진입률</div><div class="label"><code>stats_open</code> ÷ <code>exam_graded</code><br>목표 수치 미정</div></div>
+        <div class="kpi"><div class="num">재측정 완료율</div><div class="label"><code>mode_enter</code>(mini) ÷ <code>stats_open</code><br>목표 수치 미정</div></div>
+        <div class="kpi"><div class="num">처음 목표</div><div class="label">공식 PDF 대신 사이트에서 CBT 방식으로 푸는 것<br>수치 목표는 정하지 않았다</div></div>
+      </div>
+
+      <h3>로드맵 (저장소 기록 기준)</h3>
+      <p>05-05 오프라인 HTML 문제풀이를 태블릿 PWA·APK로 패키징하며 시작 → 05-30 CSTS 추가·웹 배포 전환 → 07월 학습 사이클·PDF 대조 게이트 → 09월 말 AI 운영 규칙 재작성 → 10월 모바일 개편·GA4 → 다음: Safari 렌더 비용(이슈 #169).</p>
+    </section>
+
+    <section id="s2">
+      <h2><span class="no">02</span>UX 설계</h2>
+      <div class="tldr"><div class="lbl">핵심<br>3줄</div><ol><li>위험 지점은 시험 응시 중이라 잠금과 가드(공식 '응시 포기' 포함)를 집중 설계했다.</li><li>채점 완료 회차 가드와 갱신 방식으로 중복 회차 적립과 갑작스러운 리로드를 막았다.</li><li>과금은 없고, GA4 최소 통계는 모드·제품만 보내며 문항·답안·점수는 보내지 않는다.</li></ol></div>
+      <h3>User Flow</h3>
+      <div class="flow">
+        <span class="step">제품 선택</span><span class="arrow">→</span>
+        <span class="step">세트 선택</span><span class="arrow">→</span>
+        <span class="step">모드</span><span class="arrow">→</span>
+        <span class="step">풀이</span><span class="arrow">→</span>
+        <span class="step">채점</span><span class="arrow">→</span>
+        <span class="step">결과(합/불·직전 회차 대비)</span><span class="arrow">→</span>
+        <span class="step">챕터 약점 통계</span><span class="arrow">→</span>
+        <span class="step">챕터 미니 시험</span><span class="arrow">→</span>
+        <span class="step">재측정</span>
+      </div>
+      <p>위험 지점은 시험 응시 중이다. 새로고침·세트 변경·앱 갱신이 시험을 깨뜨릴 수 있어 잠금과 가드(공식 '응시 포기' 확인 모달 포함)를 집중 설계했다.</p>
+
+      <h3>결제/과금 로직</h3>
+      <p><span class="na">해당 없음</span> 과금하지 않는 비상업·비공개 앱이다(기출 저작권). 수익화하지 않은 근거는 5단계 BM에서 다룬다.</p>
+
+      <h3>예외 처리 (AI 호출이 있으면 호출 시나리오 포함)</h3>
+      <p>앱 런타임에 AI 호출은 없다(오프라인 정적 앱). 예외 처리: 저장이 막힌 환경에서도 문항 진입 가능 · 새로고침 후 "이어풀기 / 새로 풀기" 선택 · 미래 버전 백업은 구버전이 거부.</p>
+
+      <h3>트레킹 설계 (이벤트 정의)</h3>
+      <p>GA4(어떤 기능을 자주 쓰는지 보려는 최소 통계, 측정 ID를 등록해 재배포해야 켜진다): <code>mode_enter</code> · <code>exam_graded</code> · <code>stats_open</code> · <code>wrong_note_open</code> · <code>backup_export</code> · <code>backup_import</code> + 방문 분모인 <code>page_view</code>. 파라미터는 모드·제품뿐이고 문항·답안·점수는 보내지 않고 APK는 측정하지 않는다.</p>
+
+      <h3>의사결정: 설계 대안 비교 &amp; 선택 이유</h3>
+      <ul>
+        <li><b>채점 후 새로고침 → 중복 회차 적립</b>: "채점 완료된 회차" 가드(지난 결과 보기 / 새 회차 시작)로 차단.</li>
+        <li><b>앱 갱신</b>: 제품 선택 화면에서는 바로 적용, 풀이 중에는 배너로 알려 1탭 갱신. 시험에는 제한시간이 있어 경고 없는 리로드는 그 자체로 사고이기 때문이다.</li>
+        <li><b>GA4 기본값 '켜짐(옵트아웃)'</b>: 첫 방문의 첫 전송이 사용자가 끌 수 있기 전에 나가는 trade-off를 알고 택했고, 법률 판단은 하지 않았으며 옵트인으로 바꾸는 방법은 문서화했다.</li>
+      </ul>
+    </section>
+
+    <section id="s3">
+      <h2><span class="no">03</span>QA 검증</h2>
+      <div class="tldr"><div class="lbl">핵심<br>3줄</div><ol><li>유닛·E2E·원본 PDF 대조·뮤테이션 게이트로 여러 계층을 검증한다.</li><li>반복 결함은 개별 수정 대신 클래스 단위로 막았다(필드 유실, 접근성 21문항).</li><li>코드는 AI 에이전트가 운영 규칙과 역할별 리뷰 아래 작성했고, 미해결은 Safari 렌더 비용이다.</li></ol></div>
+      <h3>QA 시나리오 &amp; 결과</h3>
+      <ul>
+        <li><b>계층</b>: 유닛 · Playwright E2E(기능·비기능·APK WebView) · 데이터 정합성(PDF 대조) · 테스트 자체 검증(뮤테이션 break 85·68). 테스트 개수·점수는 CI 로그가 정본이라 적지 않는다.</li>
+        <li><b>대표 결함</b>: 새 필드가 새로고침 후 사라짐(정제 함수의 allowlist) → 같은 경로를 감사해 CSTS 가중 점수 유실까지 찾고, 필드 추가 시 타입 검사가 먼저 깨지는 왕복 동등성 테스트로 클래스를 차단. / axe 스캔의 간헐 위반 → 코드 블록이 있는 21개 문항이 키보드로 읽히지 않는 전역 결함.</li>
+        <li><b>미해결</b>: Safari에서 문항 하나를 그릴 때마다 메인 스레드가 1~1.4초 막힌다(이슈 #169 열림, 원인은 미검증 가설). 자동 Safari 검증은 투자 대비 효과로 제거하고 배포 전 실기기 확인으로 대체했다.</li>
+      </ul>
+
+      <h3>기술 스택 &amp; 선택 이유</h3>
+      <p>React 19 · TypeScript · Zustand · Vite · PWA(웹, Vercel) / Capacitor(Android APK) / Python + pymupdf(PDF 대조) / GitHub Actions. 노코드 프로젝트가 아니다. 처음엔 오프라인 HTML 한 장을 태블릿 PWA·APK로 패키징했고, 이후 React로 옮기며 웹과 APK를 하나의 <code>dist</code>로 서빙하는 단일 런타임으로 정리했다(이중 구현은 이슈로 등록해 제거).</p>
+
+      <h3>개발 협업 방식 (AI 에이전트·팀을 썼을 때: 내가 정한 규칙 vs 맡긴 일)</h3>
+      <ul>
+        <li><b>운영 규칙</b>: 변경 경로별로 읽을 문서와 실행할 검증 명령을 짝지은 표(AGENTS.md)와 <code>check:changed</code> / 금지 규칙(문항 id 변경, 테스트 skip·완화로 CI 통과, 문서에 실측값 기재) / 새 검사는 결함을 되돌렸을 때 실패하는지 확인.</li>
+        <li><b>역할별 리뷰</b>: 개발·기획·PM·디자인·QA 관점 에이전트가 같은 변경을 따로 검토하고, 제안과 적용을 분리한다.</li>
+        <li><b>경계</b>: 방향은 내가 잡고, 코드 작성은 AI 에이전트에 맡겼다. 규칙 문서(AGENTS.md)는 본인과 AI 에이전트가 함께 다듬었다.</li>
+      </ul>
+
+      <h3>상품화 승인 기준 충족 여부</h3>
+      <p>배포 전 Go/No-Go 체크리스트(release-playbook)가 있다. 공개 상품화는 기출 저작권 때문에 불가로 판단해 비공개 배포(웹 Basic Auth, APK Firebase 테스터)로 한정했다.</p>
+    </section>
+
+    <section id="s4">
+      <h2><span class="no">04</span>마케팅 런칭</h2>
+      <div class="tldr"><div class="lbl">핵심<br>3줄</div><ol><li>해당 없음 — 저작권 때문에 공개 홍보는 하지 않았다.</li><li>대신 비공개 배포 채널(웹 접근 정보 공유, APK 테스터 그룹)과 제보 시트를 운영한다.</li><li>저장소에서 확인되는 외부 사용자 반응은 없고, 사용자 지표는 아직 정리하지 못했다.</li></ol></div>
+      <h3>PoC 마케팅 플랜</h3>
+      <p><span class="na">해당 없음</span> 공개 홍보는 하지 않았다(저작권). 대신 비공개 배포 채널(웹 접근 정보 공유, APK 테스터 그룹)과 앱 안 "이슈·보완점 제보" 링크(공유 구글시트)를 운영한다. 테스터 수·모집 방식은 아직 정리하지 않았다.</p>
+      <h3>초기 반응 지표 (노출→방문→전환)</h3>
+      <p><span class="na">해당 없음</span> 홍보가 없어 퍼널이 없다. 대체 지표는 <code>page_view</code>·<code>exam_graded</code>·<code>stats_open</code> 이벤트 수이며 값은 아직 정리하지 못했다(GA4는 측정 ID를 등록해 재배포해야 켜지고, APK는 집계되지 않는다).</p>
+      <h3>유저 반응 (인용구 중심 정성 데이터)</h3>
+      <p>저장소 기록에서 확인되는 외부 사용자 반응은 없다. 가장 가까운 기록은 보기 "33.3%"가 하위 번호 마커로 오인·강조되는 렌더 오류 신고에 대응한 것이다(원인 추적·수정, 회귀 테스트 3건). 저장소 이슈는 모두 본인 계정으로 등록돼 외부 사용자가 직접 등록한 이슈는 없다.</p>
+    </section>
+
+    <section id="s5">
+      <h2><span class="no">05</span>성장 증명 — 품질 개선 루프</h2>
+      <div class="tldr"><div class="lbl">핵심<br>3줄</div><ol><li>개선의 증거는 사용자 지표가 아니라 품질 지표다(뮤테이션 85.8% → 93.5%, 검수 결함 9건 교정).</li><li>서답형 번복, E2E 오진, 분할 파싱 실패를 숨기지 않고 기록했다.</li><li>기출이 제3자 저작물이라 수익화하지 않았고 BM은 해당 없음이다.</li></ol></div>
+      <h3>퀵윈 개선 내역 (가설 → 실험 → 결과)</h3>
+      <ol>
+        <li><b>가설</b>: 같은 테스트만 반복하면 검출력이 떨어진다 → <b>실험</b>: 속성 기반·뮤테이션·시드 랜덤·몽키 병행 → <b>결과</b>: 뮤테이션 스코어 85.8% → 93.5%(2026-07-12 기록, 코어 4개 유틸).</li>
+        <li><b>가설</b>: 데이터 오류는 눈으로 다 못 본다 → <b>실험</b>: 원본 PDF 독립 추출 대조를 CI 게이트로 → <b>결과</b>: 배포 전 검수 결함 9건과 밑줄 144곳 교정, 이후 공백 오류 485곳 교정(10월).</li>
+        <li><b>가설</b>: 약점 연습만으로는 재측정이 안 된다 → <b>실험</b>: 챕터 미니 시험 도입 → <b>결과</b>: 사용 데이터는 아직 정리하지 않았다(GA4 <code>mode_enter</code>의 mini 값으로 측정할 수 있다).</li>
+      </ol>
+
+      <h3>개선 전후 지표 비교 (ROI)</h3>
+      <p>전부 <b>품질 지표</b>다. 사용자 성장 지표는 아직 정리하지 않았다.</p>
+      <table>
+        <tr><th>지표</th><th>개선 전</th><th>개선 후</th></tr>
+        <tr><td>뮤테이션 스코어(코어, 2026-07-12 기록)</td><td>85.8%</td><td><b>93.5%</b></td></tr>
+        <tr><td>배포 전 검수 결함(풀이 불가·그림 누락·표 손실)</td><td>9건</td><td>교정 + 게이트로 상시 감시</td></tr>
+      </table>
+
+      <h3>실패했거나 배운 가설</h3>
+      <ul>
+        <li>서답형 퀵 제외 판단이 학습 범위 누락으로 뒤집혔다.</li>
+        <li>E2E CI가 원인 불명으로 잘렸을 때 "WebKit 스펙 중복 실행이 비싸다"는 진단은 틀렸다. 실제 원인은 무거운 스펙의 간헐적 멈춤과 잡 타임아웃보다 큰 스펙 예산이었다. 예산은 실측으로 정한다.</li>
+        <li>분할 파싱으로 Safari 렌더 블록을 풀려던 시도는 실패해 되돌렸다(이슈 #173).</li>
+      </ul>
+
+      <h3>BM 구체화 (유닛이코노믹스)</h3>
+      <p><span class="na">해당 없음</span> 수익화하지 않았다. 기출은 제3자 저작권물(ISTQB®, TTA)이라 콘텐츠의 재배포·상업적 이용이 불가하다. 열린 경로는 자작 모의문항으로 교체해 공개하는 것이다(README 기재).</p>
+    </section>
+
+    <section id="s6">
+      <h2><span class="no">06</span>데모데이 크리틱</h2>
+      <div class="tldr"><div class="lbl">핵심<br>3줄</div><ol><li>성과는 학습 사이클을 갖춘 CBT, 원본 대조 게이트, AI 운영 규칙과 결정 기록이다.</li><li>사용자 성과는 아직 정리하지 못했고, 공개 URL 없이 비공개로 배포한다.</li><li>다음은 Safari 렌더 비용 해결, 컴포넌트 테스트 확대, Lighthouse 정량화, 추출 자동화다.</li></ol></div>
+      <h3>최종 성과 요약 (진행 중)</h3>
+      <p>학습 사이클을 갖춘 CBT, 원본 대조 게이트, AI 에이전트 운영 규칙과 결정 기록. 사용자 성과는 아직 정리하지 않았다.</p>
+      <h3>론칭 URL</h3>
+      <p>공개 URL 없음 — 비공개(인증 필요) 배포. 데모는 README의 스크린샷·GIF 또는 로컬 실행. 저장소: <a href="https://github.com/WindowHyun/ISTQB">https://github.com/WindowHyun/ISTQB</a></p>
+      <h3>회고 (잘한 점 / 아쉬운 점 / Next Step)</h3>
+      <ul>
+        <li><b>잘한 점</b>: 정합성을 신뢰의 전제로 정의 · 번복도 기록으로 남김 · 반복 결함을 클래스 단위로 차단.</li>
+        <li><b>아쉬운 점</b>: 사용자 리서치보다 기능·품질 투자가 먼저 쌓였고, Safari 렌더 비용이 미해결이다.</li>
+        <li><b>Next Step</b>: Safari 렌더 비용 해결(이슈 #169) → 컴포넌트 단위 테스트로 커버리지 게이트 확대 → Lighthouse 점수 정량화 → 데이터 추출 파이프라인 자동화(README 향후 계획).</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer class="doc-foot"><a href="https://github.com/WindowHyun/ISTQB">https://github.com/WindowHyun/ISTQB</a></footer>
+  </div>
+  </div>
+</div>
+
+<script>
+/* 화면 전용: 사이드바에 소제목(h3) 목록을 만들고, 스크롤 위치에 맞춰 현재 챕터·소제목을 강조한다. JS가 꺼져 있어도 챕터 링크는 동작한다. */
+(function () {
+  try {
+    var items = [].slice.call(document.querySelectorAll('.sb-item'));
+    var secs = items.map(function (a) { return document.getElementById(a.getAttribute('href').slice(1)); });
+    var subLinks = [];
+    var n = 0;
+    secs.forEach(function (sec, i) {
+      if (!sec) return;
+      var hs = [].slice.call(sec.querySelectorAll('h3'));
+      if (!hs.length) return;
+      var ul = document.createElement('ul');
+      ul.className = 'sb-sub';
+      hs.forEach(function (h) {
+        if (!h.id) h.id = 'h3-' + (++n);
+        var li = document.createElement('li');
+        var a = document.createElement('a');
+        a.href = '#' + h.id;
+        a.textContent = h.textContent.replace(/\s*\(.*$/, '');
+        li.appendChild(a);
+        ul.appendChild(li);
+        subLinks.push({ a: a, h: h });
+      });
+      items[i].parentNode.insertBefore(ul, items[i].nextSibling);
+    });
+    function update() {
+      var y = 90, cur = 0;
+      secs.forEach(function (s, i) { if (s && s.getBoundingClientRect().top <= y) cur = i; });
+      items.forEach(function (a, i) { a.classList.toggle('active', i === cur); });
+      var on = null;
+      subLinks.forEach(function (o) { if (o.h.getBoundingClientRect().top <= y) on = o; });
+      subLinks.forEach(function (o) { o.a.classList.toggle('on', o === on); });
+    }
+    var tick = false;
+    window.addEventListener('scroll', function () {
+      if (tick) return; tick = true;
+      requestAnimationFrame(function () { tick = false; update(); });
+    }, { passive: true });
+    window.addEventListener('resize', update);
+    update();
+  } catch (e) { /* 목차 강조는 부가 기능이다 */ }
+})();
+</script>
+</body>
+</html>
