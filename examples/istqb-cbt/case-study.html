@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ISTQB·CSTS CBT 문제풀이 앱 — 케이스 스터디</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap');
+  :root { --ink: #121417; --muted: #5a606b; --faint: #8d939d; --line: #d9dce1; --accent: #c8421f; }
+  * { box-sizing: border-box; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { margin: 0; background: #fff; color: var(--ink); font-size: 15px; line-height: 1.7; word-break: keep-all; overflow-wrap: break-word;
+    font-family: "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", "Nanum Gothic", "Noto Sans CJK KR", "WenQuanYi Zen Hei", system-ui, sans-serif; }
+  .page { max-width: 760px; margin: 0 auto; padding: 48px 24px 64px; }
+  header { padding-bottom: 18px; border-bottom: 3px solid var(--ink); }
+  h1 { margin: 0 0 8px; font-size: 32px; line-height: 1.25; font-weight: 900; letter-spacing: -.02em; }
+  .subtitle { margin: 0; font-size: 16px; color: var(--muted); }
+  .meta { margin: 10px 0 0; font-size: 13px; color: var(--muted); }
+  h2 { margin: 34px 0 10px; font-size: 20px; line-height: 1.35; font-weight: 900; }
+  h3 { margin: 0 0 6px; font-size: 16px; line-height: 1.45; font-weight: 700; }
+  p { margin: 6px 0 10px; }
+  ul { margin: 6px 0 10px; padding-left: 20px; }
+  li { margin: 4px 0; }
+  a { color: var(--ink); text-decoration-color: var(--accent); text-underline-offset: 2px; }
+  dl { margin: 0; }
+  dl > div { display: grid; grid-template-columns: 76px 1fr; gap: 14px; padding: 7px 0; }
+  dt { font-size: 13px; line-height: 1.95; font-weight: 700; color: var(--muted); }
+  dd { margin: 0; }
+  .summary { margin-top: 14px; }
+  .summary dl > div { border-bottom: 1px solid var(--line); }
+  .summary dt { color: var(--accent); }
+  .decision { padding: 14px 0 8px; border-top: 1px solid var(--ink); }
+  .decision dl > div { padding: 3px 0; }
+  table { width: 100%; margin: 8px 0 12px; border-collapse: collapse; font-size: 14px; border-top: 1.5px solid var(--ink); border-bottom: 1px solid var(--ink); }
+  th, td { padding: 7px 12px 7px 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+  th { font-size: 13px; color: var(--muted); }
+  figure { margin: 16px 0; }
+  figure img { max-width: 100%; border: 1px solid var(--line); }
+  figcaption { font-size: 13px; color: var(--muted); }
+  footer { margin-top: 32px; padding-top: 10px; border-top: 1px solid var(--ink); font-size: 13px; color: var(--muted); }
+  /* 초안 검토용 태그. 최종본에서는 모두 없앤다 */
+  .tag-a { background: #fff3d6; color: #7a5400; } .tag-n { background: #ffe0e0; color: #b00020; }
+  @media screen and (max-width: 520px) { dl > div { grid-template-columns: 1fr; gap: 0; } h1 { font-size: 26px; } }
+  @page { size: A4; margin: 16mm 18mm 16mm; @bottom-center { content: counter(page) " / " counter(pages); font-size: 9px; color: #8d939d; } }
+  table, figure, li, dl > div { break-inside: avoid; }
+  h2, h3 { break-after: avoid; }
+  p, dd, li { orphans: 3; widows: 3; }
+  @media print {
+    body { font-size: 12.5px; line-height: 1.65; }
+    .page { max-width: none; padding: 0; }
+    h1 { font-size: 26px; } .subtitle { font-size: 13.5px; } h2 { margin-top: 24px; font-size: 17px; } h3 { font-size: 13.5px; }
+    dt, .meta, th, footer, figcaption { font-size: 11px; } table { font-size: 12px; }
+    .decision { break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+<header>
+<h1>ISTQB·CSTS CBT 문제풀이 앱</h1>
+<p class="subtitle">PDF 기출을 풀고, 약한 챕터를 찾고, 다시 재는 학습 앱</p>
+<p class="meta">1인 프로젝트 · 2026년 5월 시작 · 진행 중 (2026-11-17 기록 기준)</p>
+</header>
+<main>
+<section class="summary" aria-label="요약">
+<dl>
+<div><dt>문제</dt><dd>공식 기출·샘플문제는 PDF라 시험처럼 풀 수 없고, 풀어도 어느 챕터가 약한지, 보완한 뒤 나아졌는지 알기 어렵다.</dd></div>
+<div><dt>해결</dt><dd>ISTQB FL v4.0과 CSTS 기출 12세트, 626문항을 오프라인으로 푸는 앱을 만들었다. 채점 결과에서 약한 챕터를 찾고 미니 시험으로 다시 잰다.</dd></div>
+<div><dt>결과</dt><dd>626문항의 정답을 원본 PDF와 자동으로 대조하는 검사를 CI에 넣었다. 배포 전 검수에서 찾은 결함 9건과 밑줄 누락 144곳을 고쳤다.</dd></div>
+<div><dt>내 역할</dt><dd>무엇을 만들고 뺄지, 어떤 품질 기준을 지킬지 정했다. 코드는 AI 에이전트가 작성했다.</dd></div>
+</dl>
+</section>
+<section>
+<h2>문제와 근거</h2>
+<p>처음 목표는 공식 PDF를 웹에서 시험처럼 푸는 것이었다. 초기 버전은 채점에서 끝났고, 설계 리뷰에서 "약점 연습을 해도 통계가 갱신되지 않아 재측정 수단이 없다"는 문제가 나왔다. 그래서 목표를 "응시 → 분석 → 보완 → 재측정"으로 넓혔다.</p>
+<p>시험 앱에는 문제가 하나 더 있다. 데이터가 틀리면 사용자가 틀린 내용을 외운다. 실제로 PDF에서 문항을 옮기는 과정에서 풀이 불가 2건, 그림 누락 2건, 표 손실 5건이 나왔다.</p>
+</section>
+<section>
+<h2>핵심 결정</h2>
+<article class="decision">
+<h3>1. 기능보다 정답 데이터의 신뢰를 먼저 지켰다</h3>
+<dl>
+<div><dt>상황</dt><dd>PDF 추출 과정에서 문장이 끊기고 표와 그림이 빠졌다.</dd></div>
+<div><dt>대안</dt><dd>배포 전에 사람이 눈으로 검수한다.</dd></div>
+<div><dt>선택과 이유</dt><dd>원본 PDF를 따로 추출해 대조하는 검사를 CI에 넣었다. 626문항의 오류를 눈으로 다 찾기는 어렵다고 봤다.</dd></div>
+<div><dt>결과</dt><dd>배포 전 결함 9건과 밑줄 누락 144곳을 고쳤고, 10월에는 공백 오류 485곳을 추가로 고쳤다.</dd></div>
+</dl>
+</article>
+<article class="decision">
+<h3>2. 랜덤 모드를 없애고, 서답형 제외는 번복했다</h3>
+<dl>
+<div><dt>상황</dt><dd>세트 안에서 섞는 "랜덤"과 전체에서 섞는 "퀵"이 나란히 있었다. 둘의 차이를 사용자에게 설명할 수 없었다.</dd></div>
+<div><dt>선택과 이유</dt><dd>랜덤을 퀵에 합쳤다. 서답형은 처음에 뺐다가 다시 넣었다. 빼면 CSTS 학습 범위 일부가 퀵에 영영 나오지 않기 때문이다.</dd></div>
+<div><dt>대가</dt><dd>서답형이 몰리지 않도록 어디서 끊어도 30%를 넘지 않는 상한을 뒀다. 퀵은 실전 통계를 흐리지 않게 회차 기록을 남기지 않는다.</dd></div>
+</dl>
+</article>
+<article class="decision">
+<h3>3. 풀이 중에는 앱을 자동으로 갱신하지 않는다</h3>
+<dl>
+<div><dt>상황</dt><dd>새 버전을 적용하려면 화면을 다시 불러와야 하는데, 시험에는 제한시간이 있다.</dd></div>
+<div><dt>선택과 이유</dt><dd>제품 선택 화면에서는 바로 적용하고, 풀이 중에는 배너로 알려 사용자가 누를 때 갱신한다. 시험 중 예고 없는 새로고침은 그 자체로 사고라고 판단했다.</dd></div>
+</dl>
+</article>
+</section>
+<section>
+<h2>결과</h2>
+<p>아래는 모두 품질 지표다.</p>
+<table><thead><tr><th>지표</th><th>전</th><th>후</th><th>조건</th></tr></thead><tbody><tr><td>테스트가 일부러 넣은 결함을 잡아낸 비율(뮤테이션 스코어)</td><td>85.8%</td><td>93.5%</td><td>핵심 유틸 4개, 2026-07-12 기록</td></tr><tr><td>배포 전 검수 결함(풀이 불가·그림 누락·표 손실)</td><td>9건</td><td>모두 교정</td><td>이후 CI에서 원본과 대조</td></tr></tbody></table>
+<p>AI 에이전트에는 변경 경로별로 읽을 문서와 실행할 검사를 표로 정해 줬다. 테스트를 건너뛰거나 완화해 CI를 통과시키는 것은 금지했다. 이 규칙 문서는 AI 에이전트와 함께 다듬었다.</p>
+</section>
+<section>
+<h2>배운 점과 다음</h2>
+<ul><li><strong>추측으로 원인을 정하지 않는다.</strong> E2E 테스트가 중간에 끊겼을 때 중복 실행이 비싸서라고 진단했지만 틀렸다. 실제 원인은 무거운 테스트가 간헐적으로 멈추는 것과, 작업 제한시간보다 크게 잡은 테스트 시간 예산이었다.</li><li><strong>사용자를 확인하는 일이 늦었다.</strong> 사용자 조사보다 기능과 품질 투자가 먼저 쌓였다.</li><li><strong>다음</strong>: 채점한 사람 중 통계를 여는 비율과, 통계에서 미니 시험으로 가는 비율부터 잰다. 문항을 그릴 때 Safari가 1~1.4초 멈추는 문제도 풀어야 한다.</li></ul>
+</section>
+<section>
+<h2>범위와 한계</h2>
+<p>기출은 제3자 저작물이라 공개 홍보와 수익화를 하지 않고, 접근을 제한해 배포했다. 사용자 인터뷰 기록과 집계한 사용 지표는 없다. 따라서 이 문서의 결과는 데이터 품질이 나아졌다는 근거이며, 학습 효과의 근거는 아니다.</p>
+</section>
+</main>
+</div>
+</body>
+</html>

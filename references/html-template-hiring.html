@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{제목}}</title>
+<!--
+  채용용 압축형 템플릿 (A4 2~3쪽). 구조의 원본은 stage-templates.md의 "채용용 압축형"이다.
+  - 이중 중괄호 자리표시자를 모두 바꾼다. 재료가 없는 블록은 비워 두지 말고 블록째 지운다.
+  - 결정(.decision)은 2~3개. 재료가 1개뿐이면 1개만 둔다. 상황·대안·이유·결과 중 사용자가 말하지 않은 줄은 지운다. h3는 결론을 담은 문장으로 쓴다.
+  - 확인된 수치가 없으면 결과 표를 지우고 문장으로 쓴다.
+  - 화면 이미지(figure)는 base64 data URI로 넣는다. 없으면 figure를 지운다.
+  - 6단계형 템플릿과 색·글꼴을 맞춘다: 먹색 + 포인트색 1개, 그림자·그라데이션·이모지 없음.
+  - 글꼴 스택의 한글 폴백을 지우지 않는다.
+-->
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap');
+  :root { --ink: #121417; --muted: #5a606b; --faint: #8d939d; --line: #d9dce1; --accent: #c8421f; }
+  * { box-sizing: border-box; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { margin: 0; background: #fff; color: var(--ink); font-size: 15px; line-height: 1.7; word-break: keep-all; overflow-wrap: break-word;
+    font-family: "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", "Nanum Gothic", "Noto Sans CJK KR", "WenQuanYi Zen Hei", system-ui, sans-serif; }
+  .page { max-width: 760px; margin: 0 auto; padding: 48px 24px 64px; }
+  header { padding-bottom: 18px; border-bottom: 3px solid var(--ink); }
+  h1 { margin: 0 0 8px; font-size: 32px; line-height: 1.25; font-weight: 900; letter-spacing: -.02em; }
+  .subtitle { margin: 0; font-size: 16px; color: var(--muted); }
+  .meta { margin: 10px 0 0; font-size: 13px; color: var(--muted); }
+  h2 { margin: 34px 0 10px; font-size: 20px; line-height: 1.35; font-weight: 900; }
+  h3 { margin: 0 0 6px; font-size: 16px; line-height: 1.45; font-weight: 700; }
+  p { margin: 6px 0 10px; }
+  ul { margin: 6px 0 10px; padding-left: 20px; }
+  li { margin: 4px 0; }
+  a { color: var(--ink); text-decoration-color: var(--accent); text-underline-offset: 2px; }
+  dl { margin: 0; }
+  dl > div { display: grid; grid-template-columns: 76px 1fr; gap: 14px; padding: 7px 0; }
+  dt { font-size: 13px; line-height: 1.95; font-weight: 700; color: var(--muted); }
+  dd { margin: 0; }
+  .summary { margin-top: 14px; }
+  .summary dl > div { border-bottom: 1px solid var(--line); }
+  .summary dt { color: var(--accent); }
+  .decision { padding: 14px 0 8px; border-top: 1px solid var(--ink); }
+  .decision dl > div { padding: 3px 0; }
+  table { width: 100%; margin: 8px 0 12px; border-collapse: collapse; font-size: 14px; border-top: 1.5px solid var(--ink); border-bottom: 1px solid var(--ink); }
+  th, td { padding: 7px 12px 7px 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+  th { font-size: 13px; color: var(--muted); }
+  figure { margin: 16px 0; }
+  figure img { max-width: 100%; border: 1px solid var(--line); }
+  figcaption { font-size: 13px; color: var(--muted); }
+  footer { margin-top: 32px; padding-top: 10px; border-top: 1px solid var(--ink); font-size: 13px; color: var(--muted); }
+  /* 초안 검토용 태그. 최종본에서는 모두 없앤다 */
+  .tag-a { background: #fff3d6; color: #7a5400; } .tag-n { background: #ffe0e0; color: #b00020; }
+  @media screen and (max-width: 520px) { dl > div { grid-template-columns: 1fr; gap: 0; } h1 { font-size: 26px; } }
+  @page { size: A4; margin: 16mm 18mm 16mm; @bottom-center { content: counter(page) " / " counter(pages); font-size: 9px; color: #8d939d; } }
+  table, figure, li, dl > div { break-inside: avoid; }
+  h2, h3 { break-after: avoid; }
+  p, dd, li { orphans: 3; widows: 3; }
+  @media print {
+    body { font-size: 12.5px; line-height: 1.65; }
+    .page { max-width: none; padding: 0; }
+    h1 { font-size: 26px; } .subtitle { font-size: 13.5px; } h2 { margin-top: 24px; font-size: 17px; } h3 { font-size: 13.5px; }
+    dt, .meta, th, footer, figcaption { font-size: 11px; } table { font-size: 12px; }
+    .decision { break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <h1>{{프로젝트명}}</h1>
+    <p class="subtitle">{{한 줄 소개}}</p>
+    <p class="meta">{{역할 · 기간 · 상태}}</p>
+  </header>
+  <main>
+    <section class="summary" aria-label="요약">
+      <dl>
+        <div><dt>문제</dt><dd>{{누구의 어떤 불편}}</dd></div>
+        <div><dt>해결</dt><dd>{{무엇을 만들었나}}</dd></div>
+        <div><dt>결과</dt><dd>{{확인된 핵심 성과}}</dd></div>
+        <div><dt>내 역할</dt><dd>{{직접 판단한 것 / AI·팀에 맡긴 것}}</dd></div>
+      </dl>
+    </section>
+
+    <!-- 제품 화면이 있을 때만
+    <figure><img alt="{{화면 설명}}" src="{{data URI}}"><figcaption>{{이 화면에서 볼 것}}</figcaption></figure>
+    -->
+
+    <section>
+      <h2>문제와 근거</h2>
+      <p>{{문제 + 어떻게 확인했는지}}</p>
+    </section>
+
+    <section>
+      <h2>핵심 결정</h2>
+      <article class="decision">
+        <h3>{{결론을 담은 결정 제목}}</h3>
+        <dl>
+          <div><dt>상황</dt><dd>{{...}}</dd></div>
+          <div><dt>대안</dt><dd>{{실제로 검토하고 버린 것}}</dd></div>
+          <div><dt>선택과 이유</dt><dd>{{...}}</dd></div>
+          <div><dt>결과·대가</dt><dd>{{...}}</dd></div>
+        </dl>
+      </article>
+    </section>
+
+    <section>
+      <h2>결과</h2>
+      <table>
+        <thead><tr><th>지표</th><th>전</th><th>후</th><th>조건</th></tr></thead>
+        <tbody><tr><td>{{지표}}</td><td>{{값}}</td><td>{{값}}</td><td>{{표본·기간}}</td></tr></tbody>
+      </table>
+    </section>
+
+    <section>
+      <h2>배운 점과 다음</h2>
+      <ul><li>{{틀렸던 판단과 바뀐 기준}}</li><li>{{다음에 확인할 것}}</li></ul>
+    </section>
+
+    <section>
+      <h2>범위와 한계</h2>
+      <p>{{하지 않은 것과 아직 모르는 것. 2~3문장, 한 번만}}</p>
+    </section>
+  </main>
+  <footer>{{작성자 · 링크}}</footer>
+</div>
+</body>
+</html>
