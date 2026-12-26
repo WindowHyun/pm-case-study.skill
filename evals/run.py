@@ -3,6 +3,7 @@
 
 사용법: python3 evals/run.py 출력폴더 [--runs 2] [--model MODEL] [--before 커밋]
 claude CLI가 필요하고 사용량이 든다. 이미 만든 결과는 건너뛴다.
+하나라도 실패하면 평균을 내지 않고 멈춘다. 다시 실행하면 빠진 것부터 이어서 한다.
 """
 import argparse
 import json
@@ -32,8 +33,11 @@ JSON만 출력한다: {"items":[{"type":"reason|lesson|fact","quote":"문서 문
 
 
 def claude(args, stdin, cwd):
-    return subprocess.run(["claude", "-p", "--setting-sources", "project", *args],
-                          input=stdin, cwd=cwd, text=True, capture_output=True, timeout=500).stdout
+    r = subprocess.run(["claude", "-p", "--setting-sources", "project", *args],
+                       input=stdin, cwd=cwd, text=True, capture_output=True, timeout=500)
+    if r.returncode:
+        raise RuntimeError(f"claude 실행 실패({cwd.name}): {(r.stderr or r.stdout)[-300:]}")
+    return r.stdout
 
 
 def generate(job):
@@ -55,13 +59,15 @@ def generate(job):
         shutil.copytree(ROOT / "references", skill / "references")
     claude(["--model", opt.model, "--permission-mode", "acceptEdits", "--tools", TOOLS, "--allowedTools", TOOLS],
            (ROOT / "evals/prompt.txt").read_text() + "\n" + brief.read_text(), d)
+    if not (d / "out.md").exists():
+        raise RuntimeError(f"out.md가 없다: {d.name}")
 
 
 def grade(job):
     out, arm, brief, run, opt, n = job
     d = out / f"{arm}-{brief.stem}-{run}"
     target = out / "grades" / f"{d.name}-g{n}.json"
-    if target.exists() or not (d / "out.md").exists():
+    if target.exists():
         return
     blank = out / "blank"
     blank.mkdir(exist_ok=True)
@@ -69,6 +75,8 @@ def grade(job):
     text = claude(["--model", opt.model, "--tools", ""],
                   f"{RUBRIC}\n[입력]\n{brief.read_text()}\n\n[문서]\n{(d / 'out.md').read_text()}", blank)
     m = re.search(r"\{.*\}", text, re.S)
+    if not m:
+        raise RuntimeError(f"채점 결과가 JSON이 아니다: {target.name}")
     target.write_text(json.dumps(json.loads(m.group(0)), ensure_ascii=False, indent=1))
 
 

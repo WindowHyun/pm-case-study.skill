@@ -28,11 +28,11 @@ AI에게 포트폴리오를 맡기면 글은 매끄럽지만, 본인이 하지 �
 
 | | 스킬 없음 | 개선 전 | 개선 후 |
 |---|---:|---:|---:|
-| 문서당 지어낸 문장 | 4.2개 | 6.9개 | **0.3개** |
-| 1,000자당 | 2.1개 | 2.0개 | **0.2개** |
-| 평균 분량 | 2,028자 | 3,342자 | 1,585자 |
+| 문서당 지어낸 문장 | 4.2개 | 6.9개 | **0.2개** |
+| 1,000자당 | 2.1개 | 2.0개 | **0.1개** |
+| 평균 분량 | 2,028자 | 3,342자 | 1,601자 |
 
-규칙을 고칠 때 쓰지 않은 입력 2개에서도 문서당 0.1개였다. 개선 전 스킬은 문서가 길어 지어낸 문장도 많았고, 분량을 감안하면 스킬이 없을 때와 비슷했다. 가상 입력과 AI 채점으로 잰 값이며 채용 담당자의 평가는 받지 않았다. 방법과 원문은 [evals](evals/README.md)에 있다.
+규칙을 고칠 때 쓰지 않은 입력 2개에서는 하나도 나오지 않았다. 개선 전 스킬은 문서가 길어 지어낸 문장도 많았고, 분량을 감안하면 스킬이 없을 때와 비슷했다. 가상 입력과 AI 채점으로 잰 값이며 채용 담당자의 평가는 받지 않았다. 방법과 원문은 [evals](evals/README.md)에 있다.
 
 ## 문서 구성
 
@@ -60,7 +60,7 @@ integrations/
 ├── codex-AGENTS.md               Codex 연동용 포인터 예시
 └── gemini-GEMINI.md              Gemini 연동용 포인터 예시
 examples/istqb-cbt/               실제 프로젝트로 만든 채용용 예시와 근거 대조표
-evals/                            비교 평가 입력·결과·점검 스크립트
+evals/                            비교 평가 입력·결과, 문서·구조 점검 스크립트
 test-run/                         개선 전 산출물 (초안 → v2 → final)
 ```
 
@@ -73,6 +73,8 @@ git clone https://github.com/WindowHyun/pm-case-study.skill /tmp/pm-case-study.s
 mkdir -p ~/.claude/skills/ai-pm-case-study
 cp -r /tmp/pm-case-study.skill/SKILL.md /tmp/pm-case-study.skill/references ~/.claude/skills/ai-pm-case-study/
 ```
+
+폴더 이름은 `ai-pm-case-study`로 둔다. `integrations/`의 파일이 이 경로를 읽는다.
 
 특정 프로젝트에만 쓰려면 `~/.claude/skills/` 대신 해당 프로젝트의 `.claude/skills/`에 둔다.
 
@@ -95,8 +97,11 @@ Claude Code에서 아래 같은 표현이면 자동 발동한다:
 
 **이 저장소가 원본(source of truth)이다.** 설치본(`~/.claude/skills/ai-pm-case-study/`)은 복사본이므로, 스킬을 고칠 때는 어느 한쪽만 고치고 끝내지 말 것.
 
+`cp -r`은 이름이 바뀌거나 삭제된 파일을 지우지 않으므로, 설치본의 `references/`를 비우고 복사한다.
+
 - 저장소에서 수정했을 때 → 설치본으로 반영:
   ```bash
+  rm -rf ~/.claude/skills/ai-pm-case-study/references
   cp -r SKILL.md references ~/.claude/skills/ai-pm-case-study/
   ```
 - 설치본에서 먼저 수정(사용 중 개선)했을 때 → 저장소로 역반영 후 커밋:
@@ -108,9 +113,10 @@ Claude Code에서 아래 같은 표현이면 자동 발동한다:
 
 ## PDF 출력 참고
 
-- 대상 OS: **Windows / macOS**
+- 대상 OS: **Windows / macOS / Linux(WSL)**
 - Windows: Chrome → 없으면 Edge(기본 설치)로 자동 변환. PowerShell `Start-Process -Wait` + 임시 `--user-data-dir`로 실행한다 (브라우저가 켜져 있으면 프로필 지정 없는 호출이 조용히 실패할 수 있음)
 - macOS: Chrome으로 자동 변환, 없으면 Safari로 열어 `Cmd+P → PDF로 저장`
+- Linux/WSL: `google-chrome` 또는 `chromium`을 찾아 자동 변환
 - 어느 쪽도 안 되면 HTML만 전달 + 브라우저 `Ctrl/Cmd+P → PDF로 저장` 안내
 
 ## 라이선스

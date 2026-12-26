@@ -1,6 +1,6 @@
 # 출력 가이드 (HTML + PDF)
 
-SKILL.md 6단계(완성도 체크 & 출력)에서 참고한다. 출력은 기본적으로 **HTML + PDF** 두 가지.
+SKILL.md STEP 6(완성도 체크 & 출력)에서 참고한다. 출력은 기본적으로 **HTML + PDF** 두 가지.
 
 ## 저장 위치 & 파일명
 
@@ -17,17 +17,18 @@ SKILL.md 6단계(완성도 체크 & 출력)에서 참고한다. 출력은 기본
 
 ## 2. PDF 변환
 
-대상 OS는 **Windows와 macOS**다. Chrome·Edge는 크롬 엔진이라 헤드리스 자동 변환이 되고, Safari는 CLI 헤드리스 변환을 지원하지 않으므로 수동 저장 폴백으로만 쓴다.
+대상 OS는 **Windows, macOS, Linux(WSL 포함)**다. Chrome·Edge·Chromium은 같은 엔진이라 헤드리스 자동 변환이 되고, Safari는 CLI 헤드리스 변환을 지원하지 않으므로 수동 저장 폴백으로만 쓴다.
 
-**자동 변환 명령 형식** (Chrome·Edge 공통):
+**자동 변환 명령 형식** (Chrome·Edge·Chromium 공통):
 
 ```
 "<실행파일>" --headless --disable-gpu --no-pdf-header-footer --virtual-time-budget=10000 --user-data-dir="<임시 프로필 폴더>" --print-to-pdf="출력.pdf" "file:///절대경로/문서.html"
 ```
 
 - A4·배경색 포함해 렌더된다.
-- `--virtual-time-budget=10000`은 웹폰트(Noto Sans KR) 로딩을 기다리게 하는 옵션 — 빼면 폴백 폰트로 찍힐 수 있다.
-- **`--no-sandbox`는 붙이지 않는다** — 일반 Windows/macOS 환경에선 불필요하고 보안상 권장되지 않는다.
+- `--virtual-time-budget=10000`은 웹폰트(Noto Sans KR) 로딩을 기다리게 하는 옵션이지만 항상 보장되지는 않는다. 한글이 깨지지 않게 하는 것은 템플릿의 한글 폴백 글꼴이다.
+- **`--no-sandbox`는 붙이지 않는다** — 불필요하고 보안상 권장되지 않는다. Linux 컨테이너나 root 실행에서 sandbox 오류가 날 때만 예외로 붙인다.
+- **HTML 경로는 절대경로 `file://` URL로 준다.** Windows에서는 역슬래시를 `/`로 바꾼다: `file:///C:/Users/me/문서.html`. 공백이 있으면 URL 전체를 따옴표로 감싼다.
 - **`--user-data-dir`로 임시 프로필 폴더를 지정한다.** 같은 브라우저가 이미 켜져 있을 때 프로필 지정 없는 헤드리스 호출이 **오류 없이 끝나고 PDF가 안 생기는** 일이 있었다(Windows·Edge에서 확인, macOS는 미확인이지만 같은 이유로 권장). 프로필 폴더는 작업 폴더가 아닌 임시 위치에 둔다.
 - **Windows에서는 PowerShell `Start-Process -Wait`로 실행한다.** Git Bash에서 `msedge.exe`를 직접 부르면 위 증상이 재현된 적이 있다.
 
@@ -45,7 +46,16 @@ SKILL.md 6단계(완성도 체크 & 출력)에서 참고한다. 출력은 기본
 1. Chrome: `/Applications/Google Chrome.app/Contents/MacOS/Google Chrome` 로 자동 변환
 2. Chrome이 없으면 HTML을 Safari로 열어(`open -a Safari 문서.html`) 사용자에게 **`Cmd+P → PDF로 저장`**(또는 파일 → PDF로 내보내기)을 안내한다. Safari는 맥에 항상 있다.
 
-**둘 다 안 되면**: HTML만 전달하고 브라우저에서 `Ctrl/Cmd+P → PDF로 저장`을 안내한다.
+**Linux / WSL** — 아래에서 먼저 찾은 실행 파일로 자동 변환:
+
+```bash
+command -v google-chrome || command -v google-chrome-stable || command -v chromium || command -v chromium-browser
+```
+
+- 한글 글꼴이 없는 환경이면 네트워크가 막혔을 때 글자가 네모로 나올 수 있다. 변환 뒤 PDF를 열어 한글을 확인한다.
+- WSL에서 Windows의 Chrome을 부르면 HTML 경로도 Windows 형식(`file:///C:/...`)으로 준다.
+
+**모두 안 되면**: HTML만 전달하고 브라우저에서 `Ctrl/Cmd+P → PDF로 저장`을 안내한다. 인쇄 설정에서 "배경 그래픽"을 켜야 표 강조색이 나온다.
 
 ### 변환 후 확인 (반드시)
 
