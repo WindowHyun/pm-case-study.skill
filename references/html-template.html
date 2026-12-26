@@ -114,6 +114,8 @@
   th, td { padding: 6px 12px 6px 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
   th { font-size: 11.5px; font-weight: 700; color: var(--muted); border-bottom: 1px solid var(--ink); }
   tr:last-child td { border-bottom: 0; }
+  /* 참고 자료: 긴 URL이 본문 폭을 넘지 않게 */
+  table.refs a { word-break: break-all; }
   table.matrix th.us { color: var(--accent); }
   table.matrix td.us, table.matrix th.us { background: #fbf3ef; padding-left: 12px; }
   table.matrix .win { color: var(--accent); font-weight: 700; }
@@ -151,7 +153,7 @@
 
   /* 초안 검토용 태그 — [가정]은 tag-a(노랑), [추가 입력 필요]는 tag-n(빨강).
      예: <span class="tag tag-a">가정</span>  <span class="tag tag-n">추가 입력 필요</span>
-     최종본에서는 태그를 모두 제거한다 (SKILL.md 6단계 "태그 정리"). */
+     최종본에서는 태그를 모두 제거한다 (SKILL.md STEP 6 "태그 정리"). */
   .tag { font-size: 12px; font-weight: 700; padding: 1px 6px; border-radius: 3px; }
   .tag-a { background: #fff3d6; color: #9a6b00; }
   .tag-n { background: #ffe0e0; color: #b00020; }
@@ -257,6 +259,12 @@
         <tr><td>가격</td><td>{{...}}</td><td>{{...}}</td><td class="us">{{...}}</td></tr>
       </table>
       <p><b>포지셔닝:</b> {{한 문장으로 "누구에게 왜 우리가 유일하게 맞는지"}}</p>
+      <h3>참고 자료</h3>
+      <!-- 사용자가 준 출처만 쓴다. URL을 모르면 링크 없이 이름만 적는다. 참고한 것이 없으면 소제목째 뺀다. -->
+      <table class="refs">
+        <tr><th style="width:26%">참고한 것</th><th style="width:28%">출처</th><th>얻은 것 → 반영한 판단</th></tr>
+        <tr><td>{{글·서비스·영상 이름}}</td><td><a href="{{url}}">{{url 또는 출처명}}</a></td><td>{{무엇을 알게 됐고 어떤 판단에 썼는지}}</td></tr>
+      </table>
       <h3>핵심 기능</h3>
       <p>{{...}}</p>
       <h3>의사결정: 무엇을 넣고 뺐나</h3>
